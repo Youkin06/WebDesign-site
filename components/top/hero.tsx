@@ -2,7 +2,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { CoinRim } from "@/components/top/coin-rim";
 import { HeroMosaic } from "@/components/top/hero-mosaic";
-import { allNeta } from "@/lib/neta";
 
 // トップの KV。サムネのモザイクがゆっくり流れ、中央のカードが弾んで出てくる
 export function Hero() {
@@ -26,23 +25,20 @@ export function Hero() {
                 <span aria-hidden className="hero-logo-shine" />
               </div>
             </div>
-            <div className="absolute inset-x-0 bottom-[12%] flex justify-center md:bottom-[9%]">
-              <span className="hero-pop rounded-xl bg-teal px-7 py-0.5 font-dela text-2xl text-white shadow-[0_5px_0_#0c5f52] md:px-[52px] md:text-[40px]" style={{ animationDelay: "0.6s" }}>
-                全{allNeta.length}ネタ
-              </span>
+            {/* ネタの数は変わるので出さない。緑のボタンから記事一覧へ */}
+            <div className="hero-pop absolute inset-x-0 bottom-[12%] flex justify-center md:bottom-[9%]" style={{ animationDelay: "0.6s" }}>
+              <Link
+                href="/neta/"
+                className="hero-cta press inline-flex min-h-11 items-center rounded-xl bg-teal px-7 py-0.5 font-dela text-2xl text-white shadow-[0_5px_0_#0c5f52] hover:bg-[#139180] md:px-[52px] md:text-[40px]"
+              >
+                ネタを見る
+              </Link>
             </div>
           </div>
-          {/* ¥ のコイン（Figma の「¥アイコン」） */}
-          <div className="absolute top-[92%] left-1/2 -translate-x-1/2 md:top-[93%]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/images/yen.svg" alt="" className="hero-coin size-12 md:size-[72px]" />
+          {/* 昔の一万円札「風」のイラスト（Codex CLI で作成。本物と紛らわしくならないよう、模様・肖像は本物に似せず「見本」入り） */}
+          <div aria-hidden className="pointer-events-none absolute top-[88%] left-1/2 w-[170px] -translate-x-1/2 md:top-[89%] md:w-[250px]">
+            <Image src="/images/bill.webp" alt="" width={600} height={301} className="hero-bill block h-auto w-full" />
           </div>
-          <Link
-            href="/neta/"
-            className="hero-cta press absolute -bottom-[58px] left-1/2 flex h-[52px] w-[263px] -translate-x-1/2 -rotate-3 items-center justify-center bg-mustard font-dela text-xl shadow-[6px_6px_0_#1a1a1a] md:-bottom-[68px] md:h-[62px] md:w-[345px] md:text-[26px]"
-          >
-            ネタを見る！
-          </Link>
         </div>
       </div>
       <div aria-hidden className="absolute inset-x-0 bottom-0 h-1.5 bg-yellow" />
