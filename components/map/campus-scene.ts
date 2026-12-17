@@ -1,15 +1,12 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { Water } from "three/examples/jsm/objects/Water.js";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
-import { GTAOPass } from "three/examples/jsm/postprocessing/GTAOPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import {
-  MAX_LIGHTS,
   addFogUniforms,
   createLampMeshes,
   createSkyMaterial,
@@ -18,7 +15,7 @@ import {
   installFog,
   paintRoadMask,
   placeLamps,
-  wetGround,
+  roadGround,
 } from "@/components/map/campus-fx";
 import { createGrass, createTrees, type TreeRow } from "@/components/map/campus-vegetation";
 
@@ -102,7 +99,7 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
 
   // ---- renderer ----
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, small ? 2 : 1.75));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   renderer.setSize(container.clientWidth, container.clientHeight);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -157,7 +154,9 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
   scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xff9a55, 3.4);
   sun.castShadow = true;
-  sun.shadow.mapSize.setScalar(small ? 2048 : 4096);
+  sun.shadow.mapSize.setScalar(small ? 1536 : 2048);
+  // 影は毎フレームは描き直さず、光や木が変わったときだけ描き直す
+  renderer.shadowMap.autoUpdate = false;
   const sc = sun.shadow.camera;
   sc.left = sc.bottom = -half - 30;
   sc.right = sc.top = half + 30;
@@ -190,9 +189,6 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
   grassMaskTex.needsUpdate = true;
   // 近くで見たときに写真がぼやけないよう、芝生と落ち葉の写真の模様を重ねる
   const roadTex = paintRoadMask(data, small ? 2048 : 4096);
-  const lights = Array.from({ length: MAX_LIGHTS }, () => new THREE.Vector4());
-  const lightCount = { value: 0 };
-  const wet = { value: 1 };
   groundMat.onBeforeCompile = (s) => {
     addFogUniforms(s);
     s.uniforms.uGrass = { value: grassTex };
@@ -217,8 +213,8 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
         tinted = mix(tinted, tinted * det / max(dlum, 0.05) * 0.9, 0.25 * gm);
         diffuseColor.rgb = mix(diffuseColor.rgb, tinted, near * 0.7 * (1.0 - max(roadMask, rm.g)));`,
       );
-    // 道は写真をやめて、濡れたアスファルト・歩道・白線・水たまりを描く
-    wetGround(s, { roads: roadTex, lights, lightCount, wet, night });
+    // 道は写真をやめて、アスファルト・歩道・白線を描く
+    roadGround(s, roadTex);
   };
   const terrain = new THREE.Mesh(terrainGeo, groundMat);
   terrain.receiveShadow = true;
@@ -262,30 +258,29 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
   scene.add(apronMesh);
 
   // ---- 池（映り込みとさざ波のある水面） ----
-  const waters: Water[] = [];
+  // 池：シーンを描き直す鏡の映り込みはやめ、空だけを映す軽い水面にする
+  const waterMat = new THREE.MeshPhysicalMaterial({
+    color: 0x173a3a,
+    roughness: 0.12,
+    metalness: 0,
+    normalMap: waterNormals,
+    normalScale: new THREE.Vector2(0.35, 0.35),
+    clearcoat: 1,
+    clearcoatRoughness: 0.08,
+  });
+  waterNormals.repeat.set(1 / 18, 1 / 18);
+  waterMat.onBeforeCompile = (s) => addFogUniforms(s);
   data.areas.water.forEach((p, wi) => {
     const shape = new THREE.Shape();
     for (let i = 0; i < p.length; i += 2) {
       if (i) shape.lineTo(p[i], p[i + 1]);
       else shape.moveTo(p[i], p[i + 1]);
     }
-    const level = pondLevel[wi];
-    const water = new Water(new THREE.ShapeGeometry(shape), {
-      textureWidth: small ? 512 : 1024,
-      textureHeight: small ? 512 : 1024,
-      waterNormals,
-      sunDirection: sunDir,
-      sunColor: 0xff9a55,
-      waterColor: 0x1d3b33,
-      distortionScale: 2.2,
-      fog: true,
-    });
+    const water = new THREE.Mesh(new THREE.ShapeGeometry(shape), waterMat);
     water.rotation.x = -Math.PI / 2;
-    water.position.y = level;
-    water.material.uniforms.size.value = 6;
+    water.position.y = pondLevel[wi];
+    water.receiveShadow = true;
     scene.add(water);
-    Object.assign(water.material.uniforms, fogUniforms);
-    waters.push(water);
   });
 
   // ---- 建物 ----
@@ -353,7 +348,7 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
         .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.9, winMask);")
         .replace(
           "#include <emissivemap_fragment>",
-          "#include <emissivemap_fragment>\ntotalEmissiveRadiance += winMask * winLit * (0.3 + 0.7 * uNight) * vec3(1.0, 0.68, 0.38) * 1.5;",
+          "#include <emissivemap_fragment>\ntotalEmissiveRadiance += winMask * winLit * (0.25 + 0.45 * uNight) * vec3(1.0, 0.68, 0.38) * 0.9;",
         );
     };
     return mat;
@@ -446,7 +441,6 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
 
   // ---- 街灯と車 ----
   const lampPos = placeLamps(data, heightAt, small ? 30 : 56);
-  lampPos.forEach((p, i) => lights[i].set(p.x + 0.35, p.y + 6.4, p.z, 1));
   const lamps = createLampMeshes(scene, lampPos);
   const traffic = createTraffic(scene, data, heightAt, small ? 8 : 20);
 
@@ -468,16 +462,9 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
   // ---- 後処理 ----
   const size = new THREE.Vector2();
   renderer.getDrawingBufferSize(size);
-  const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: 4 });
+  const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: small ? 0 : 4 });
   const composer = new EffectComposer(renderer, rt);
   composer.addPass(new RenderPass(scene, camera));
-  let gtao: GTAOPass | null = null;
-  if (!small) {
-    gtao = new GTAOPass(scene, camera, size.x, size.y);
-    gtao.updateGtaoMaterial({ radius: 5, distanceExponent: 1.4, thickness: 3, scale: 1, samples: 16 });
-    gtao.blendIntensity = 0.9;
-    composer.addPass(gtao);
-  }
   // 水面や窓のきらめきだけが少しにじむように
   const bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.55, 0.5, 0.9);
   composer.addPass(bloom);
@@ -569,6 +556,7 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
   const fogNight = new THREE.Color(0.02, 0.025, 0.05);
   const fogSunDay = new THREE.Color(1.5, 0.62, 0.28);
   const fogSunNight = new THREE.Color(0.03, 0.035, 0.06);
+  let shadowNv = -1;
   const frame = () => {
     const dt = Math.min(clock.getDelta(), 0.05);
     const now = performance.now() - start;
@@ -611,15 +599,10 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
     su.uNight.value = nv;
     su.uTime.value = now / 1000;
     sky.position.copy(camera.position);
-    bloom.strength = THREE.MathUtils.lerp(0.55, 0.7, nv);
-    lamps.setLevel(0.35 + 0.65 * nv);
-    lightCount.value = traffic.update(dt, lights, lampPos.length);
-    for (const w of waters) {
-      const u = w.material.uniforms;
-      u.time.value = now / 1600;
-      u.sunDirection.value.copy(sunDir);
-      u.sunColor.value.setRGB(...lerp3([1, 0.55, 0.28], [0.25, 0.3, 0.45], nv));
-    }
+    bloom.strength = THREE.MathUtils.lerp(0.5, 0.4, nv);
+    lamps.setLevel(0.3 + 0.4 * nv);
+    traffic.update(dt);
+    waterNormals.offset.set((now / 90000) % 1, (now / 140000) % 1);
 
     // 押せる建物：選んだもの・指したものをほんのり光らせる
     for (const [, mesh] of pickMeshes) {
@@ -654,7 +637,12 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
 
     wind.value = now / 1000;
     grade.uniforms.uTime.value = now / 1000;
-    trees.update(camera.position);
+    // 影の描き直し：光が変わっているとき、建物が伸びているとき、木の作り分けが変わったときだけ
+    const treesMoved = trees.update(camera.position);
+    if (treesMoved || Math.abs(nv - shadowNv) > 0.005 || (intro && now < 4500)) {
+      renderer.shadowMap.needsUpdate = true;
+      shadowNv = nv;
+    }
     composer.render(dt);
   };
 
@@ -704,7 +692,6 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
     renderer.setSize(w, h);
     composer.setSize(w, h);
     renderer.getDrawingBufferSize(size);
-    gtao?.setSize(size.x, size.y);
   });
   ro.observe(container);
 

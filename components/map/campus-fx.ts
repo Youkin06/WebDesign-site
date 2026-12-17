@@ -2,9 +2,7 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import type { CampusData } from "@/components/map/campus-scene";
 
-// 夕暮れ〜夜の演出：空と雲、霞、濡れた道、街灯、走る車
-
-export const MAX_LIGHTS = 96;
+// 夕暮れ〜夜の演出：空と雲、霞、道、街灯、走る車
 
 // ---- 霞（高さで濃さが変わる霧。太陽の方向は夕日の色に光る） ----
 // three.js の霧の処理を差し替える。uniform を渡していない材質では、ふつうの霧と同じになる
@@ -205,25 +203,15 @@ export function paintRoadMask(data: CampusData, size: number) {
   return tex;
 }
 
-// 地面の材質に、濡れた道・水たまり・街灯と車のライトの映り込みを足す
-export function wetGround(s: THREE.WebGLProgramParametersWithUniforms, u: { roads: THREE.Texture; lights: THREE.Vector4[]; lightCount: { value: number }; wet: { value: number }; night: { value: number } }) {
-  s.uniforms.uRoads = { value: u.roads };
-  s.uniforms.uLights = { value: u.lights };
-  s.uniforms.uLightCount = u.lightCount;
-  s.uniforms.uWet = u.wet;
-  s.uniforms.uNightG = u.night;
+// 地面の材質に、アスファルト・歩道のタイル・白線を描く（反射はさせない）
+export function roadGround(s: THREE.WebGLProgramParametersWithUniforms, roads: THREE.Texture) {
+  s.uniforms.uRoads = { value: roads };
   s.fragmentShader = s.fragmentShader
     .replace(
       "#include <common>",
       `#include <common>
       uniform sampler2D uRoads;
-      uniform vec4 uLights[${MAX_LIGHTS}];
-      uniform int uLightCount;
-      uniform float uWet;
-      uniform float uNightG;
-      float wetMask = 0.0;
       float roadMask = 0.0;
-      float puddle = 0.0;
       ${NOISE2}`,
     )
     .replace(
@@ -231,70 +219,31 @@ export function wetGround(s: THREE.WebGLProgramParametersWithUniforms, u: { road
       `#include <map_fragment>
       vec4 rm = texture2D(uRoads, vMapUv);
       roadMask = rm.r;
-      float walk = rm.g * (1.0 - rm.r);
-      vec2 wp = vGPos.xz;
-      // アスファルト：細かい粒、ひび、つぎはぎ
-      float grain = n2(wp * 9.0) * 0.5 + n2(wp * 23.0) * 0.5;
-      float patchy = fbm(wp * 0.09);
-      float crack = smoothstep(0.03, 0.0, abs(fbm(wp * 0.22) - 0.5)) * smoothstep(0.45, 0.6, fbm(wp * 0.05 + 7.0));
-      vec3 asphalt = vec3(0.05, 0.052, 0.058) * (0.75 + grain * 0.5) * (0.8 + patchy * 0.5);
-      asphalt *= 1.0 - crack * 0.6;
-      // 歩道：タイル
-      vec2 tile = fract(wp / vec2(0.6, 0.3) + vec2(floor(wp.y / 0.3) * 0.5, 0.0));
-      float joint = smoothstep(0.0, 0.06, tile.x) * smoothstep(1.0, 0.94, tile.x) * smoothstep(0.0, 0.1, tile.y) * smoothstep(1.0, 0.9, tile.y);
-      vec3 paving = vec3(0.27, 0.25, 0.23) * (0.85 + h2(floor(wp / vec2(0.6, 0.3))) * 0.3) * mix(0.55, 1.0, joint);
-      // 白線（少しかすれる）
-      float paint = rm.b * roadMask * smoothstep(0.25, 0.6, n2(wp * 3.0) + 0.3);
-      vec3 ground = mix(diffuseColor.rgb, paving, walk);
-      ground = mix(ground, asphalt, roadMask);
-      ground = mix(ground, vec3(0.75), paint);
-      // 水たまり（道と歩道の上だけ）
-      float pz = fbm(wp * 0.07 + 11.0) + n2(wp * 0.6) * 0.08;
-      puddle = smoothstep(0.56, 0.6, pz) * max(roadMask, walk);
-      wetMask = uWet * max(roadMask, walk * 0.85);
-      ground *= mix(1.0, 0.55, wetMask);
-      ground = mix(ground, vec3(0.012, 0.014, 0.02), puddle * uWet);
-      diffuseColor.rgb = ground;`,
+      // 道と歩道のところだけ計算する（ほかの地面では何もしない）
+      if (rm.r + rm.g > 0.01) {
+        float walk = rm.g * (1.0 - rm.r);
+        vec2 wp = vGPos.xz;
+        // アスファルト：細かい粒、ひび、つぎはぎ
+        float grain = n2(wp * 9.0) * 0.5 + n2(wp * 23.0) * 0.5;
+        float patchy = n2(wp * 0.09) * 0.6 + n2(wp * 0.3) * 0.4;
+        float crack = smoothstep(0.03, 0.0, abs(n2(wp * 0.22) * 0.7 + n2(wp * 0.6) * 0.3 - 0.5)) * smoothstep(0.45, 0.6, n2(wp * 0.05 + 7.0));
+        vec3 asphalt = vec3(0.075, 0.077, 0.083) * (0.78 + grain * 0.45) * (0.85 + patchy * 0.35);
+        asphalt *= 1.0 - crack * 0.5;
+        // 歩道：タイル
+        vec2 tile = fract(wp / vec2(0.6, 0.3) + vec2(floor(wp.y / 0.3) * 0.5, 0.0));
+        float joint = smoothstep(0.0, 0.06, tile.x) * smoothstep(1.0, 0.94, tile.x) * smoothstep(0.0, 0.1, tile.y) * smoothstep(1.0, 0.9, tile.y);
+        vec3 paving = vec3(0.3, 0.28, 0.26) * (0.85 + h2(floor(wp / vec2(0.6, 0.3))) * 0.3) * mix(0.6, 1.0, joint);
+        // 白線（少しかすれる）
+        float paint = rm.b * roadMask * smoothstep(0.25, 0.6, n2(wp * 3.0) + 0.3);
+        vec3 ground = mix(diffuseColor.rgb, paving, walk);
+        ground = mix(ground, asphalt, roadMask);
+        diffuseColor.rgb = mix(ground, vec3(0.75), paint);
+      }`,
     )
     .replace(
       "#include <roughnessmap_fragment>",
       `#include <roughnessmap_fragment>
-      roughnessFactor = mix(roughnessFactor, mix(0.62, 0.22, uWet), max(roadMask, wetMask));
-      roughnessFactor = mix(roughnessFactor, 0.02, puddle * uWet);`,
-    )
-    .replace(
-      "#include <emissivemap_fragment>",
-      `#include <emissivemap_fragment>
-      {
-        // 街灯と車のライト：地面を照らす光だまりと、濡れた路面に縦に伸びる映り込み
-        vec3 V = normalize(cameraPosition - vGPos);
-        vec3 R = reflect(-V, vec3(0.0, 1.0, 0.0));
-        vec3 tv = normalize(vec3(V.x, 0.0, V.z) + 1e-4);
-        vec3 bv = cross(vec3(0.0, 1.0, 0.0), tv);
-        float camD = distance(cameraPosition, vGPos);
-        vec3 acc = vec3(0.0);
-        if (camD < 700.0) {
-          for (int i = 0; i < ${MAX_LIGHTS}; i++) {
-            if (i >= uLightCount) break;
-            vec4 lt = uLights[i];
-            // w：1 = 街灯、2 = 車の前、3 = 車の後ろ
-            vec3 lc = lt.w < 1.5 ? vec3(1.0, 0.62, 0.3) : (lt.w < 2.5 ? vec3(1.0, 0.92, 0.8) : vec3(1.0, 0.06, 0.03));
-            float lw = lt.w < 1.5 ? uNightG * 0.55 + 0.35 : 1.0;
-            vec3 Ld = lt.xyz - vGPos;
-            float d2 = dot(Ld, Ld);
-            float rad = lt.w < 1.5 ? 45.0 : (lt.w < 2.5 ? 50.0 : 6.0);
-            acc += lc * diffuseColor.rgb * (rad / (d2 + 6.0)) * lw * 2.2;
-            vec3 L = Ld * inversesqrt(d2);
-            vec3 D = R - L;
-            float along = dot(D, tv);
-            float across = dot(D, bv);
-            float sharp = mix(1.0, 6.0, puddle);
-            float streak = exp(-(across * across) * 1800.0 * sharp - (along * along + D.y * D.y) * 22.0 * sharp);
-            acc += lc * streak * (0.5 + 0.5 * max(roadMask, wetMask)) * uWet * lw * (lt.w < 1.5 ? 3.0 : 2.4) * max(roadMask, max(wetMask, puddle));
-          }
-        }
-        totalEmissiveRadiance += acc;
-      }`,
+      roughnessFactor = mix(roughnessFactor, 0.85, roadMask);`,
     );
 }
 
@@ -350,7 +299,7 @@ export function createLampMeshes(scene: THREE.Scene, lamps: THREE.Vector3[]) {
   scene.add(poles, heads);
   return {
     setLevel(v: number) {
-      headMat.color.setRGB(1, 0.7, 0.4).multiplyScalar(2 + v * 14);
+      headMat.color.setRGB(1, 0.7, 0.4).multiplyScalar(1.5 + v * 4);
     },
     dispose() {
       for (const x of [pole, head, poleMat, headMat]) x.dispose();
@@ -384,7 +333,7 @@ export function createTraffic(scene: THREE.Scene, data: CampusData, heightAt: (x
   const cabins = new THREE.InstancedMesh(body, glassMat, n);
   const heads = new THREE.InstancedMesh(lamp, headMat, n * 2);
   const tails = new THREE.InstancedMesh(lamp, tailMat, n * 2);
-  bodies.castShadow = cabins.castShadow = true;
+  // 影は毎フレーム描き直さないので、動く車には影を付けない
   for (const im of [bodies, cabins, heads, tails]) {
     im.frustumCulled = false;
     scene.add(im);
@@ -416,9 +365,8 @@ export function createTraffic(scene: THREE.Scene, data: CampusData, heightAt: (x
     im.setMatrixAt(i, m);
   };
   return {
-    // 車の位置を進め、路面に映すライトを lights に書き込む
-    update(dt: number, lights: THREE.Vector4[], start: number) {
-      let li = start;
+    // 車の位置を進める
+    update(dt: number) {
       cars.forEach((c, i) => {
         c.s += c.v * dt * c.dir;
         if (c.s > c.r.total) {
@@ -453,12 +401,9 @@ export function createTraffic(scene: THREE.Scene, data: CampusData, heightAt: (x
           place(heads, j, x + fx * L * 0.5 + sx, g + 0.35 + H * 0.35, -(y + fy * L * 0.5 + sy), ang, 0.32, 0.14, 0.06);
           place(tails, j, x - fx * L * 0.5 + sx, g + 0.35 + H * 0.4, -(y - fy * L * 0.5 + sy), ang, 0.32, 0.14, 0.06);
         }
-        if (li < MAX_LIGHTS) lights[li++].set(x + fx * (L * 0.5 + 6), g + 0.8, -(y + fy * (L * 0.5 + 6)), 2);
-        if (li < MAX_LIGHTS) lights[li++].set(x - fx * L * 0.5, g + 0.7, -(y - fy * L * 0.5), 3);
       });
       for (const im of [bodies, cabins, heads, tails]) im.instanceMatrix.needsUpdate = true;
       if (bodies.instanceColor) bodies.instanceColor.needsUpdate = true;
-      return li;
     },
     dispose() {
       for (const x of [body, bodyMat, glassMat, headMat, tailMat, lamp]) x.dispose();
