@@ -86,7 +86,7 @@ export function ArticleBody({ blocks }: { blocks: Block[] }) {
                   <thead>
                     <tr>
                       {b.head.map((h, j) => (
-                        <th key={j} className="border border-ink bg-ink px-2 py-1.5 text-left font-black text-white">
+                        <th key={j} className="border border-ink bg-ink px-2 py-1.5 text-left font-black whitespace-nowrap text-white">
                           {h}
                         </th>
                       ))}

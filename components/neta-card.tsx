@@ -24,19 +24,19 @@ export function NetaCard({ neta, size = "md" }: Props) {
         />
       </div>
       <div className="mt-1.5 flex items-center justify-between">
-        <span className="px-2.5 py-[3px] text-xs font-black text-white" style={{ background: cat.color }}>
+        <span className="px-2 py-px text-[10px] font-black text-white md:px-2.5 md:py-[3px] md:text-xs" style={{ background: cat.color }}>
           {cat.short}
         </span>
-        <span className="text-[13px] font-black text-subtle">{noLabel(neta.no)}</span>
+        <span className="text-[11px] font-black text-subtle md:text-[13px]">{noLabel(neta.no)}</span>
       </div>
       <p
-        className={`mt-1.5 font-black leading-normal group-hover:text-red ${lg ? "font-rock text-[34px] leading-[1.35] font-normal" : "text-base"}`}
+        className={`mt-1.5 font-black leading-normal group-hover:text-red ${lg ? "font-rock text-[34px] leading-[1.35] font-normal" : "text-[13px] md:text-base"}`}
       >
         {neta.title}
       </p>
       <div className="mt-1.5 flex items-center gap-[7px]">
-        <span className="grid size-6 place-items-center rounded-full bg-navy font-rock text-[11px] text-white">A</span>
-        <span className="text-[13px] font-bold text-muted">{neta.author}</span>
+        <span className="grid size-5 place-items-center rounded-full bg-navy font-rock text-[10px] text-white md:size-6 md:text-[11px]">A</span>
+        <span className="text-[11px] font-bold text-muted md:text-[13px]">{neta.author}</span>
         <span className="ml-auto">
           <LikeCount slug={neta.slug} />
         </span>

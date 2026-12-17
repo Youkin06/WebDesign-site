@@ -1,10 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
 import { LikeCount } from "@/components/like";
+import { MapFlags } from "@/components/map/map-flags";
 import { NetaCard } from "@/components/neta-card";
 import { Reveal } from "@/components/reveal";
 import { SearchBar } from "@/components/search-bar";
 import { SectionTitle } from "@/components/section-title";
+import { CategoryBand } from "@/components/top/category-band";
 import { Hero } from "@/components/top/hero";
 import { Popular } from "@/components/top/popular";
 import { StatsBand } from "@/components/top/stats-band";
@@ -45,35 +47,15 @@ export default function Home() {
       </section>
 
       {/* カテゴリ帯 */}
-      <section className="rainbow-band border-b-4 border-ink py-4 md:py-[26px]">
-        <div className="mx-auto flex max-w-[1180px] gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:thin] md:px-5">
-          {counts.map(({ key, count }, i) => {
-            const c = categories[key];
-            return (
-              <Reveal key={key} delay={i * 60} className="shrink-0">
-                <Link
-                  href={`/neta/?cat=${key}`}
-                  className="group relative block h-[117px] w-[268px] overflow-hidden border-4 border-white shadow-[0_0_0_2px_#1a1a1a] transition-transform hover:-translate-y-1 hover:rotate-[-1deg]"
-                  style={{ background: c.color }}
-                >
-                  <span className="absolute top-1.5 left-2.5 rounded-[3px] bg-ink px-1.5 text-[11px] font-black text-white">{count}本</span>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={`/images/illust/${c.illust}.svg`} alt="" className="absolute -top-2 right-0 size-[131px] transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6" />
-                  <span className="absolute bottom-2 left-3 font-rock text-[19px] text-white [-webkit-text-stroke:4px_#1a1a1a] [paint-order:stroke_fill]">{c.label}</span>
-                </Link>
-              </Reveal>
-            );
-          })}
-        </div>
-      </section>
+      <CategoryBand counts={counts} />
       <div aria-hidden className="h-3.5 bg-[length:16px_14px] bg-[linear-gradient(135deg,#1a1a1a_25%,transparent_25%),linear-gradient(225deg,#1a1a1a_25%,transparent_25%)] bg-paper" />
 
       {/* 新着ネタ */}
       <section className="pattern-bg px-4 pt-8 pb-12 md:pt-11">
         <div className="mx-auto max-w-[1120px]">
           <SectionTitle className="text-center">新着ネタ</SectionTitle>
-          <div className="mt-6 grid gap-x-9 gap-y-10 md:grid-cols-4">
-            <Reveal className="md:col-span-2 md:row-span-2">
+          <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-4 md:gap-x-9 md:gap-y-10">
+            <Reveal className="col-span-2 md:row-span-2">
               <Link href={netaHref(feat.slug)} className="group block">
                 <div className="overflow-hidden bg-white">
                   <Image src={thumb(feat.slug)} alt={feat.title} width={760} height={428} priority={false} className="aspect-[542/305] w-full object-cover transition-transform duration-500 group-hover:scale-105" />
@@ -121,8 +103,11 @@ export default function Home() {
           </Reveal>
           <Reveal delay={150} className="flex-1">
             <Link href="/map/" className="block border-[3px] border-ink bg-white shadow-hard transition-transform hover:-translate-y-1 hover:rotate-[0.5deg]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/images/campus-map.svg" alt="SFCキャンパスのイラストマップ" className="w-full" />
+              <div className="relative">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/images/campus-map.svg" alt="SFCキャンパスのイラストマップ" className="w-full" />
+                <MapFlags />
+              </div>
             </Link>
           </Reveal>
         </div>

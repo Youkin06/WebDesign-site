@@ -2,21 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { NetaCard } from "@/components/neta-card";
+import { MapFlags } from "@/components/map/map-flags";
 import { allNeta } from "@/lib/neta";
-
-type Place = { key: string; label: string; onMap: boolean };
-
-const places: Place[] = [
-  { key: "tau", label: "τ タウ館", onMap: true },
-  { key: "gamma", label: "Γ ガンマ館（体育館）", onMap: true },
-  { key: "mu", label: "Μ ミュー館（メディアセンター）", onMap: true },
-  { key: "eta", label: "Η イータヴィレッジ（ソルト・ハウス）", onMap: true },
-  { key: "lambda", label: "Λ ラムダ館", onMap: true },
-  { key: "health", label: "保健管理センター", onMap: false },
-  { key: "studio", label: "工房・スタジオ", onMap: false },
-  { key: "campus", label: "キャンパス各所", onMap: false },
-  { key: "anywhere", label: "どこでも（オンライン・申請）", onMap: false },
-];
+import { countOf, places } from "@/lib/places";
 
 // 番号一覧（Figma の順）。key があるものはネタのある建物
 const numbered: { label: string; key?: string }[] = [
@@ -46,9 +34,7 @@ const numbered: { label: string; key?: string }[] = [
   { label: "ν ニュー棟" },
 ];
 
-const countOf = (key: string) => allNeta.filter((n) => n.place === key).length;
-
-export function CampusMap({ svg }: { svg: string }) {
+export function CampusMap({ svg, dotFont }: { svg: string; dotFont: string }) {
   const [selected, setSelected] = useState("gamma");
   const mapRef = useRef<HTMLDivElement>(null);
   const place = places.find((p) => p.key === selected)!;
@@ -59,7 +45,7 @@ export function CampusMap({ svg }: { svg: string }) {
     const root = mapRef.current;
     if (!root) return;
     const cleanups: (() => void)[] = [];
-    for (const p of places.filter((x) => x.onMap)) {
+    for (const p of places.filter((x) => x.spot)) {
       const el = root.querySelector<SVGGElement>(`[id="建物/${p.key}"]`);
       if (!el) continue;
       el.classList.add("map-building");
@@ -104,7 +90,10 @@ export function CampusMap({ svg }: { svg: string }) {
       `}</style>
 
       <div className="flex min-w-0 flex-col gap-3.5 md:w-[672px] md:shrink-0">
-        <div ref={mapRef} className="map-svg border-[3px] border-ink bg-white shadow-hard" dangerouslySetInnerHTML={{ __html: svg }} />
+        <div className="relative border-[3px] border-ink bg-white shadow-hard">
+          <div ref={mapRef} className="map-svg" dangerouslySetInnerHTML={{ __html: svg }} />
+          <MapFlags />
+        </div>
 
         <div className="flex flex-wrap gap-2">
           {places.map((p) => {
@@ -123,7 +112,7 @@ export function CampusMap({ svg }: { svg: string }) {
           })}
         </div>
 
-        <ol className="grid grid-cols-1 gap-2 border-[3px] border-ink bg-[#0f1f45] p-3.5 sm:grid-cols-2 md:grid-cols-3">
+        <ol className={`grid grid-cols-2 gap-x-2 gap-y-1.5 border-[3px] border-ink bg-[#0f1f45] p-3 md:grid-cols-3 md:gap-2 md:p-3.5 ${dotFont}`}>
           {numbered.map((b, i) => {
             const count = b.key ? countOf(b.key) : 0;
             const active = b.key === selected;
@@ -142,12 +131,12 @@ export function CampusMap({ svg }: { svg: string }) {
                   <button
                     type="button"
                     onClick={() => setSelected(b.key!)}
-                    className={`flex w-full items-center gap-2 px-1.5 py-[3px] text-left text-[13px] font-bold transition-colors hover:bg-white/15 ${active ? "bg-white" : ""}`}
+                    className={`flex w-full items-center gap-2 px-1.5 py-[3px] text-left text-[13px] transition-colors hover:bg-white/15 ${active ? "bg-white" : ""}`}
                   >
                     {inner}
                   </button>
                 ) : (
-                  <span className="flex items-center gap-2 px-1.5 py-[3px] text-[13px] font-bold">{inner}</span>
+                  <span className="flex items-center gap-2 px-1.5 py-[3px] text-[13px]">{inner}</span>
                 )}
               </li>
             );

@@ -16,11 +16,14 @@ function matches(n: Neta, q: string) {
   return words.every((w) => hay.includes(w));
 }
 
-// 記事一覧：カテゴリのボタンと検索で絞り込む
-export function NetaList() {
+// URL の ?q= と ?cat= を読んで一覧に渡す
+export function NetaListFromParams() {
   const params = useSearchParams();
-  const q = params.get("q") ?? "";
-  const initial = params.get("cat");
+  return <NetaList key={params.toString()} q={params.get("q") ?? ""} initial={params.get("cat")} />;
+}
+
+// 記事一覧：カテゴリのボタンと検索で絞り込む。HTML にはまず全件を書き出す
+export function NetaList({ q = "", initial = null }: { q?: string; initial?: string | null }) {
   const [cat, setCat] = useState<CategoryKey | "all">(initial && initial in categories ? (initial as CategoryKey) : "all");
 
   const list = useMemo(() => allNeta.filter((n) => (cat === "all" || n.category === cat) && matches(n, q)), [cat, q]);
