@@ -64,7 +64,7 @@ export function LoadingScreen() {
       else p += (0.85 - p) * (1 - Math.exp(-dt / 900)); // 読み込み中はゆっくり 85% に近づく
       setProgress(p);
       if (p < 1) raf = requestAnimationFrame(tick);
-      else finishTimer = window.setTimeout(() => setDone(true), 450); // 100% を少し見せてから消す
+      else finishTimer = window.setTimeout(() => setDone(true), 900); // 「回収完了！」を少し見せてから消す
     };
     raf = requestAnimationFrame(tick);
 
@@ -115,14 +115,11 @@ export function LoadingScreen() {
             <span>.</span>
           </span>
         </p>
-        <p className="loading-count -mt-2 font-dela text-3xl text-red">¥{Math.round(TUITION * progress).toLocaleString()}</p>
-        <div className="-mt-2 flex w-[260px] items-center gap-2">
-          <div className="h-3 flex-1 overflow-hidden rounded-full border-2 border-ink bg-white">
-            <div className="h-full bg-yellow" style={{ width: `${progress * 100}%` }} />
-          </div>
-          <span className="loading-count w-12 text-right text-sm font-black">{Math.floor(progress * 100)}%</span>
-        </div>
-        <p className="-mt-2 text-xs font-bold text-muted">年間の学費 ¥{TUITION.toLocaleString()} を回収するまで</p>
+        {/* 158万円（年間の学費）まで数えたら、色が変わって「回収完了！」 */}
+        <p className={`loading-count -mt-2 font-dela text-3xl transition-colors duration-300 ${progress >= 1 ? "loading-complete text-teal" : "text-red"}`}>
+          ¥{Math.round(TUITION * progress).toLocaleString()}
+        </p>
+        <p className={`-mt-3 font-dela text-xl text-teal transition-[opacity,transform] duration-300 ${progress >= 1 ? "scale-100 opacity-100" : "scale-50 opacity-0"}`}>回収完了！</p>
       </div>
     </div>
   );
