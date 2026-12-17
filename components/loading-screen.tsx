@@ -11,15 +11,15 @@ import "./loading-screen.css";
 const MAX_LOAD_MS = 8000;
 const BILL = "/images/bill.webp";
 
-// 降ってくるお札の位置・大きさ・速さ（毎回同じ並び）
-const RAIN = [
-  { left: "6%", w: 110, dur: 2.8, delay: 0, spin: 160 },
-  { left: "22%", w: 80, dur: 3.4, delay: 0.9, spin: -220 },
-  { left: "40%", w: 96, dur: 2.5, delay: 1.6, spin: 240 },
-  { left: "58%", w: 120, dur: 3.1, delay: 0.4, spin: -180 },
-  { left: "74%", w: 84, dur: 2.7, delay: 1.2, spin: 200 },
-  { left: "88%", w: 104, dur: 3.3, delay: 0.2, spin: -160 },
-];
+// 降ってくるお札の位置・大きさ・速さ（毎回同じ並び）。
+// 遅れ（delay）をマイナスにして、開いた瞬間から画面じゅうにお札が舞っているようにする
+const RAIN = Array.from({ length: 16 }, (_, i) => ({
+  left: `${(i * 37 + 5) % 100}%`,
+  w: 70 + ((i * 29) % 60),
+  dur: 2.2 + ((i * 7) % 10) / 8,
+  delay: -((i * 0.37) % 3),
+  spin: (i % 2 ? -1 : 1) * (150 + ((i * 41) % 120)),
+}));
 
 export function LoadingScreen() {
   const [done, setDone] = useState(false);
