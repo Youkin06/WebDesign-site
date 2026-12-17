@@ -37,7 +37,10 @@ export type CategoryKey = keyof typeof categories;
 
 export const allNeta = data as Neta[];
 
+// サムネは使う大きさで3種類：大（記事の一番上）、中（カード・カルーセル）、小（背景のモザイク・小さい一覧）
 export const thumb = (slug: string) => `/images/thumbs/${slug}.jpg`;
+export const thumbMd = (slug: string) => `/images/thumbs-md/${slug}.webp`;
+export const thumbSm = (slug: string) => `/images/thumbs-sm/${slug}.webp`;
 export const netaHref = (slug: string) => `/neta/${slug}/`;
 export const noLabel = (no: number) => `#${String(no).padStart(2, "0")}`;
 
