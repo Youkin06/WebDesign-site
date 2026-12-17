@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { LikeCount } from "@/components/like";
+import { MapPreview } from "@/components/map/map-preview";
 import { NetaCard } from "@/components/neta-card";
 import { Reveal } from "@/components/reveal";
 import { SearchBar } from "@/components/search-bar";
@@ -102,15 +103,8 @@ export default function Home() {
           </Reveal>
           <Reveal delay={150} className="flex-1">
             <Link href="/map/" className="block border-[3px] border-ink bg-white shadow-hard transition-transform hover:-translate-y-1 hover:rotate-[0.5deg]">
-              {/* 3D のキャンパスマップを、夕方の全体が見える向きで撮ったもの */}
-              <Image
-                src="/images/campus-map-3d.webp"
-                alt="夕暮れのSFCキャンパスを上から見た3Dマップ"
-                width={1344}
-                height={1080}
-                sizes="(min-width: 768px) 620px, 100vw"
-                className="h-auto w-full"
-              />
+              {/* 3D のキャンパスマップで SFC の周りを一周した映像（つなぎ目なくループする） */}
+              <MapPreview />
             </Link>
           </Reveal>
         </div>
