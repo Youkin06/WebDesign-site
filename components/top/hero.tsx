@@ -32,10 +32,6 @@ export function Hero() {
               </span>
             </div>
           </div>
-          {/* 諭吉モチーフのデフォルメキャラ（Codex CLI で作った画像。お札の肖像には似せていない） */}
-          <div className="hero-yukichi pointer-events-none absolute -right-6 bottom-[8%] w-[120px] md:-right-[150px] md:bottom-[6%] md:w-[230px]">
-            <Image src="/images/yukichi.webp" alt="" width={600} height={600} className="hero-yukichi-sway block h-auto w-full" />
-          </div>
           {/* ¥ のコイン（Figma の「¥アイコン」） */}
           <div className="absolute top-[92%] left-1/2 -translate-x-1/2 md:top-[93%]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
