@@ -68,12 +68,8 @@ export default function Home() {
                 </div>
                 <p className="mt-2.5 font-rock text-2xl leading-[1.35] group-hover:text-red md:text-[34px]">{feat.title}</p>
                 <p className="mt-2.5 text-[15px] font-bold text-muted">{feat.title.replace("めっちゃ", "とにかく")}。</p>
-                <div className="mt-2.5 flex items-center gap-[7px]">
-                  <span className="grid size-6 place-items-center rounded-full bg-navy font-rock text-[11px] text-white">A</span>
-                  <span className="text-[13px] font-bold text-muted">{feat.author}</span>
-                  <span className="ml-auto">
-                    <LikeCount slug={feat.slug} />
-                  </span>
+                <div className="mt-2.5 flex justify-end">
+                  <LikeCount slug={feat.slug} />
                 </div>
               </Link>
             </Reveal>

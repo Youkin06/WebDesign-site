@@ -70,9 +70,7 @@ export function NetaList({ q = "", initial = null }: { q?: string; initial?: str
                   </span>
                   <div className="min-w-0">
                     <p className="text-[15px] leading-snug font-black group-hover:text-red">{n.title}</p>
-                    <p className="mt-1 text-xs font-bold text-subtle">
-                      {n.author}・{noLabel(n.no)}
-                    </p>
+                    <p className="mt-1 text-xs font-bold text-subtle">{noLabel(n.no)}</p>
                     <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                       {n.tags.map((t) => (
                         <span key={t.label} className="rounded-full border-[1.5px] bg-white px-2 py-px text-[11px] font-black" style={{ borderColor: t.color, color: t.color }}>
