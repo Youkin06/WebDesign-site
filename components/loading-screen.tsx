@@ -119,7 +119,16 @@ export function LoadingScreen() {
         <p className={`loading-count -mt-2 font-dela text-3xl transition-colors duration-300 ${progress >= 1 ? "loading-complete text-teal" : "text-red"}`}>
           ¥{Math.round(TUITION * progress).toLocaleString()}
         </p>
-        <p className={`-mt-3 font-dela text-xl text-teal transition-[opacity,transform] duration-300 ${progress >= 1 ? "scale-100 opacity-100" : "scale-50 opacity-0"}`}>回収完了！</p>
+        {/* 回収の進み具合のバー。先端にお札が乗って進み、158万円で緑に変わる */}
+        <div className="-mt-2 flex w-[280px] items-center gap-3">
+          <div className={`loading-bar relative h-5 flex-1 rounded-full border-[3px] border-ink bg-white shadow-[3px_3px_0_#1a1a1a] ${progress >= 1 ? "is-full" : ""}`}>
+            <div className="loading-bar-fill h-full rounded-full" style={{ width: `${progress * 100}%` }} />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={BILL} alt="" className="loading-bar-bill" style={{ left: `${progress * 100}%` }} />
+          </div>
+          <span className={`loading-count w-14 text-right font-dela text-lg ${progress >= 1 ? "text-teal" : ""}`}>{Math.floor(progress * 100)}%</span>
+        </div>
+        <p className={`-mt-1 font-dela text-xl text-teal transition-[opacity,transform] duration-300 ${progress >= 1 ? "scale-100 opacity-100" : "scale-50 opacity-0"}`}>回収完了！</p>
       </div>
     </div>
   );
