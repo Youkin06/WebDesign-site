@@ -84,7 +84,7 @@
   animation: rainbow-shift 12s linear infinite;
 }
 
-/* ドット絵の顔の柄。Figma は 3 倍で並べて不透明度 12% */
+/* ドット絵の顔の柄。Figma は 3 倍だったが、目立ちすぎるので小さく並べる（不透明度 12%） */
 .pattern-bg {
   position: relative;
   isolation: isolate;
@@ -96,7 +96,7 @@
   inset: 0;
   z-index: -1;
   background-image: url(/images/pattern.png);
-  background-size: 300px auto;
+  background-size: 120px auto;
   image-rendering: pixelated;
   opacity: 0.12;
   pointer-events: none;
