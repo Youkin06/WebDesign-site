@@ -32,7 +32,7 @@ export function CategoryBand({ counts }: Props) {
   return (
     <section className="rainbow-band relative border-b-4 border-ink py-2 md:py-[18px]">
       <Arrow dir="prev" onClick={() => move(-1)} />
-      <div ref={track} className="mx-auto flex max-w-[1152px] snap-x gap-4 overflow-x-auto px-4 py-2 [scrollbar-width:none]">
+      <div ref={track} className="mx-auto flex max-w-[1152px] snap-x gap-4 overflow-x-auto overflow-y-hidden overscroll-y-none px-4 py-2 [scrollbar-width:none]">
         {counts.map(({ key, count }, i) => {
           const c = categories[key];
           return (
