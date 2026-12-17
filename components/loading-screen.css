@@ -1,0 +1,126 @@
+/* 読み込み画面：一万円札風のイラストがひらひら降ってきて、回収した学費が数えあがる */
+.loading-screen {
+  position: fixed;
+  inset: 0;
+  /* いちばん上に出す（ほかの部品の z-index に負けない） */
+  z-index: 2147483647;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--color-paper);
+  transition: opacity 0.5s ease, visibility 0.5s;
+  /* JavaScript が動かなくても、10秒で消える */
+  animation: loading-auto-hide 0.5s ease 10s forwards;
+}
+.loading-screen.is-done {
+  opacity: 0;
+  visibility: hidden;
+}
+@keyframes loading-auto-hide {
+  to { opacity: 0; visibility: hidden; }
+}
+
+/* 降ってくるお札 */
+.loading-rain {
+  position: absolute;
+  top: -120px;
+  width: var(--w, 120px);
+  animation: bill-fall var(--dur, 2.6s) linear var(--delay, 0s) infinite;
+  opacity: 0.9;
+}
+.loading-rain img {
+  display: block;
+  width: 100%;
+  animation: bill-sway 0.9s ease-in-out infinite alternate;
+}
+@keyframes bill-fall {
+  to { transform: translateY(calc(100vh + 240px)) rotate(var(--spin, 200deg)); }
+}
+@keyframes bill-sway {
+  from { transform: translateX(-14px) rotateX(0deg) skewX(-6deg); }
+  to { transform: translateX(14px) rotateX(55deg) skewX(6deg); }
+}
+
+/* まんなかのお札：ひらひら揺れる */
+.loading-bill {
+  width: 220px;
+  filter: drop-shadow(5px 6px 0 rgba(26, 26, 26, 0.35));
+  animation: loading-flutter 1.4s ease-in-out infinite;
+}
+@keyframes loading-flutter {
+  0%, 100% { transform: rotate(-5deg) translateY(0); }
+  50% { transform: rotate(4deg) translateY(-10px) skewX(-4deg); }
+}
+
+.loading-count {
+  font-variant-numeric: tabular-nums;
+}
+/* 進み具合のバー：黄色に斜めのしましまが流れ、158万円で緑に変わる */
+.loading-bar-fill {
+  background:
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.45) 0 8px, transparent 8px 16px),
+    var(--color-yellow);
+  background-size: 22.6px 22.6px, auto;
+  animation: loading-stripes 0.6s linear infinite;
+  transition: background-color 0.3s;
+}
+.loading-bar.is-full .loading-bar-fill {
+  background-color: var(--color-teal);
+  background-image: none;
+}
+@keyframes loading-stripes {
+  to { background-position: 22.6px 0, 0 0; }
+}
+/* バーの先端に乗って進むお札 */
+.loading-bar-bill {
+  position: absolute;
+  top: 50%;
+  width: 44px;
+  transform: translate(-50%, -62%) rotate(-10deg);
+  filter: drop-shadow(2px 2px 0 rgba(26, 26, 26, 0.4));
+  animation: loading-ride 0.5s ease-in-out infinite alternate;
+}
+@keyframes loading-ride {
+  to { transform: translate(-50%, -72%) rotate(6deg); }
+}
+.loading-bar.is-full .loading-bar-bill {
+  animation: none;
+  transform: translate(-50%, -62%) rotate(0deg) scale(1.15);
+}
+
+/* 158万円になったとき、数字がポンと弾む */
+.loading-complete {
+  animation: loading-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes loading-pop {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.25); }
+  100% { transform: scale(1); }
+}
+
+.loading-dots span {
+  display: inline-block;
+  animation: loading-dot 1.2s ease-in-out infinite;
+}
+.loading-dots span:nth-child(2) { animation-delay: 0.15s; }
+.loading-dots span:nth-child(3) { animation-delay: 0.3s; }
+@keyframes loading-dot {
+  0%, 60%, 100% { transform: translateY(0); }
+  30% { transform: translateY(-6px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-rain { display: none; }
+  .loading-bill,
+  .loading-bar-fill,
+  .loading-bar-bill,
+  .loading-dots span {
+    animation: none;
+  }
+}
+
+/* 読み込み画面が出ている間は、ページの出てくる動きを止めておく */
+html:not([data-loaded]) main *,
+html:not([data-loaded]) header * {
+  animation-play-state: paused !important;
+}
