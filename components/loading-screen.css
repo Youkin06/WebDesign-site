@@ -2,7 +2,8 @@
 .loading-screen {
   position: fixed;
   inset: 0;
-  z-index: 100;
+  /* いちばん上に出す（ほかの部品の z-index に負けない） */
+  z-index: 2147483647;
   display: grid;
   place-items: center;
   overflow: hidden;
