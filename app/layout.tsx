@@ -1,38 +1,44 @@
 import type { Metadata, Viewport } from "next";
-import { Dela_Gothic_One, Inter, RocknRoll_One, Yusei_Magic, Zen_Kaku_Gothic_New } from "next/font/google";
+import { Inter } from "next/font/google";
+import localFont from "next/font/local";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import "./globals.css";
 
-// フォントはどれも先読みしない。日本語フォントは細かく分かれていて、先読みすると最初に数百個を取りに行き、画面（読み込み画面も）が出るのが遅れる
-const zenKaku = Zen_Kaku_Gothic_New({
+// 日本語フォントは、サイトで使っている字だけに絞ったもの（tools/fonts/subset.py で作る）を自前で配る。
+// Google Fonts のまま読むと、字が細かく分かれた数百の宣言が CSS に入り、画面（読み込み画面も）が出るのが遅れるため。
+// 記事を足して新しい漢字が増えたら、tools/fonts/subset.py で作り直す
+const zenKaku = localFont({
   variable: "--font-zen-kaku",
-  weight: ["500", "700", "900"],
-  subsets: ["latin"],
+  src: [
+    { path: "../public/fonts/zen-kaku-gothic-new-500.woff2", weight: "500" },
+    { path: "../public/fonts/zen-kaku-gothic-new-700.woff2", weight: "700" },
+    { path: "../public/fonts/zen-kaku-gothic-new-900.woff2", weight: "900" },
+  ],
   display: "swap",
   preload: false,
 });
 
-const delaGothic = Dela_Gothic_One({
+const delaGothic = localFont({
   variable: "--font-dela-gothic",
+  src: "../public/fonts/dela-gothic-one.woff2",
   weight: "400",
-  subsets: ["latin"],
   display: "swap",
   preload: false,
 });
 
-const rocknroll = RocknRoll_One({
+const rocknroll = localFont({
   variable: "--font-rocknroll",
+  src: "../public/fonts/rocknroll-one.woff2",
   weight: "400",
-  subsets: ["latin"],
   display: "swap",
   preload: false,
 });
 
-const yuseiMagic = Yusei_Magic({
+const yuseiMagic = localFont({
   variable: "--font-yusei-magic",
+  src: "../public/fonts/yusei-magic.woff2",
   weight: "400",
-  subsets: ["latin"],
   display: "swap",
   preload: false,
 });
