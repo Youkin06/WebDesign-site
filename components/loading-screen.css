@@ -54,6 +54,15 @@
 .loading-count {
   font-variant-numeric: tabular-nums;
 }
+/* 158万円になったとき、数字がポンと弾む */
+.loading-complete {
+  animation: loading-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes loading-pop {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.25); }
+  100% { transform: scale(1); }
+}
 
 .loading-dots span {
   display: inline-block;
