@@ -5,11 +5,13 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import "./globals.css";
 
+// フォントはどれも先読みしない。日本語フォントは細かく分かれていて、先読みすると最初に数百個を取りに行き、画面（読み込み画面も）が出るのが遅れる
 const zenKaku = Zen_Kaku_Gothic_New({
   variable: "--font-zen-kaku",
   weight: ["500", "700", "900"],
   subsets: ["latin"],
   display: "swap",
+  preload: false,
 });
 
 const delaGothic = Dela_Gothic_One({
@@ -17,6 +19,7 @@ const delaGothic = Dela_Gothic_One({
   weight: "400",
   subsets: ["latin"],
   display: "swap",
+  preload: false,
 });
 
 const rocknroll = RocknRoll_One({
@@ -24,6 +27,7 @@ const rocknroll = RocknRoll_One({
   weight: "400",
   subsets: ["latin"],
   display: "swap",
+  preload: false,
 });
 
 const yuseiMagic = Yusei_Magic({
@@ -39,6 +43,7 @@ const inter = Inter({
   weight: "700",
   subsets: ["latin"],
   display: "swap",
+  preload: false,
 });
 
 export const metadata: Metadata = {
