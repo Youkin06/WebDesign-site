@@ -262,14 +262,14 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
 
   // ---- 池（映り込みとさざ波のある水面） ----
   // 池：シーンを描き直す鏡の映り込みはやめ、空だけを映す軽い水面にする
-  const waterMat = new THREE.MeshPhysicalMaterial({
-    color: 0x173a3a,
-    roughness: 0.16,
+  // 夕日の照り返しが大きな光の玉にならないよう、つやは控えめにする
+  const waterMat = new THREE.MeshStandardMaterial({
+    color: 0x1d4442,
+    roughness: 0.42,
     metalness: 0,
     normalMap: waterNormals,
-    normalScale: new THREE.Vector2(0.35, 0.35),
-    clearcoat: 1,
-    clearcoatRoughness: 0.16,
+    normalScale: new THREE.Vector2(0.5, 0.5),
+    envMapIntensity: 0.55,
   });
   waterNormals.repeat.set(1 / 18, 1 / 18);
   waterMat.onBeforeCompile = (s) => addFogUniforms(s);
@@ -318,6 +318,8 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
           uniform sampler2D uAerial;
           float winMask = 0.0;
           float winLit = 0.0;
+          float bumpH = 0.0;
+          float bumpK = 0.0;
           float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`,
         )
         .replace(
@@ -342,12 +344,40 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
             diffuseColor.rgb = mix(diffuseColor.rgb, glass, winMask);
             // 各階のスラブの影
             diffuseColor.rgb *= 1.0 - 0.22 * (1.0 - smoothstep(0.0, 0.18, fy)) * (1.0 - winMask);
+            // 凹凸（陰影だけで付ける）：各階のひさしが張り出し、窓は奥へ引っ込み、3 窓ごとに縦の柱が出る
+            float ledge = 1.0 - smoothstep(0.32, 0.5, fy);
+            float fin = 1.0 - smoothstep(0.12, 0.3, abs(mod(along + 4.8, 9.6) - 4.8));
+            float frame = (1.0 - winMask) * band * col;
+            bumpH = ledge * 0.35 + fin * 0.28 - winMask * 0.3 + frame * 0.05;
+            bumpK = 1.0;
+            // 窓の上の方は、ひさしの影で少し暗い
+            diffuseColor.rgb *= 1.0 - 0.35 * winMask * smoothstep(2.4, 3.1, fy);
           } else {
             vec2 auv = vec2((vWPos.x + uHalf) / (2.0 * uHalf), (uHalf - vWPos.z) / (2.0 * uHalf));
-            diffuseColor.rgb = texture2D(uAerial, auv).rgb * 1.05;
+            vec3 roof = texture2D(uAerial, auv).rgb;
+            diffuseColor.rgb = roof * 1.05;
+            // 屋上も、写真の明暗から少し凹凸を付ける
+            bumpH = dot(roof, vec3(0.3, 0.59, 0.11)) * 0.6;
+            bumpK = 0.6;
           }`,
         )
         .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.14, winMask);")
+        .replace(
+          "#include <normal_fragment_maps>",
+          `#include <normal_fragment_maps>
+          if (bumpK > 0.0) {
+            // bumpH を高さとみなして、面の向きを傾ける（three.js のバンプマップと同じ考え方）
+            vec3 dpx = dFdx(-vViewPosition);
+            vec3 dpy = dFdy(-vViewPosition);
+            float dhx = dFdx(bumpH) * bumpK;
+            float dhy = dFdy(bumpH) * bumpK;
+            vec3 r1 = cross(dpy, normal);
+            vec3 r2 = cross(normal, dpx);
+            float det = dot(dpx, r1);
+            vec3 grad = sign(det) * (dhx * r1 + dhy * r2);
+            normal = normalize(abs(det) * normal - grad);
+          }`,
+        )
         .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.9, winMask);")
         .replace(
           "#include <emissivemap_fragment>",
@@ -358,6 +388,8 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
   };
 
   const campusMat = makeBuildingMaterial(0xe9e8e4);
+  const gearMat = new THREE.MeshStandardMaterial({ color: 0xd8d4cc, roughness: 0.75, metalness: 0.05 });
+  gearMat.onBeforeCompile = (s) => addFogUniforms(s);
   const outsideMat = makeBuildingMaterial(0xe2ddd4);
   const inCampus = (x: number, y: number) => data.areas.campus.some((p) => pointIn(x, y, p));
   const outsideGeos: THREE.BufferGeometry[] = [];
@@ -407,6 +439,18 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
     }
     const mesh = new THREE.Mesh(geo, mat);
     mesh.position.set(cx, base, -cy);
+    // 建物の飾り：各階のひさし、屋上のふち、屋上の設備（本物とは違うが、凹凸を出すため）
+    const roofTop = hi - lo + b.h + sink;
+    const parts = [...facadeLedges(ring, cx, cy, base, hi + 1.2, base + roofTop), rooftopGear(ring, cx, cy, roofTop)].filter(
+      (g): g is THREE.BufferGeometry => !!g,
+    );
+    const deco = parts.length ? mergeGeometries(parts) : null;
+    parts.forEach((g) => g.dispose());
+    if (deco) {
+      const g = new THREE.Mesh(deco, gearMat);
+      g.castShadow = g.receiveShadow = true;
+      mesh.add(g);
+    }
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.userData = { names: b.osm ?? [], top: hi + b.h, picked };
     scene.add(mesh);
@@ -862,6 +906,102 @@ function buildApron(half: number, n: number, heightAt: (x: number, y: number) =>
   g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
   g.computeVertexNormals();
   return g;
+}
+
+// 各階のひさしと屋上のふち：建物の形を少し外へ広げた薄い板を、窓の模様の階の切れ目にそろえて重ねる
+function facadeLedges(ring: number[], cx: number, cy: number, base: number, from: number, roof: number) {
+  let r = 0;
+  for (let i = 0; i < ring.length; i += 2) r += Math.hypot(ring[i] - cx, ring[i + 1] - cy);
+  r /= ring.length / 2;
+  if (r < 4) return [];
+  // grow：外へ広げる幅（m）。hole を付けると、内側を抜いた輪にする（屋上の写真が見えるように）
+  const slab = (grow: number, y: number, thick: number, hole = 0) => {
+    const k = 1 + grow / r;
+    const shape = new THREE.Shape();
+    for (let i = 0; i < ring.length; i += 2) {
+      const x = (ring[i] - cx) * k;
+      const z = (ring[i + 1] - cy) * k;
+      if (i) shape.lineTo(x, z);
+      else shape.moveTo(x, z);
+    }
+    if (hole > 0) {
+      const kin = 1 - hole / r;
+      const path = new THREE.Path();
+      for (let i = 0; i < ring.length; i += 2) {
+        const x = (ring[i] - cx) * kin;
+        const z = (ring[i + 1] - cy) * kin;
+        if (i) path.lineTo(x, z);
+        else path.moveTo(x, z);
+      }
+      shape.holes.push(path);
+    }
+    const g = new THREE.ExtrudeGeometry(shape, { depth: thick, bevelEnabled: false });
+    g.rotateX(-Math.PI / 2);
+    g.translate(0, y - base, 0);
+    return g;
+  };
+  const out: THREE.BufferGeometry[] = [];
+  // 窓の模様は world の高さ (y + 0.4) を 3.8 で割った余りで階を決めている。その切れ目に板を置く
+  for (let y = Math.ceil((from + 0.4) / 3.8) * 3.8 - 0.4; y < roof - 1.5; y += 3.8) out.push(slab(0.55, y - 0.05, 0.28));
+  out.push(slab(0.35, roof - 0.6, 1.1, 0.7));
+  return out;
+}
+
+// 屋上の設備：屋上の中に、向きをそろえた箱（室外機・塔屋・水槽）をいくつか置く
+function rooftopGear(ring: number[], cx: number, cy: number, top: number) {
+  let area = 0;
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  let longest = 0;
+  let ang = 0;
+  for (let i = 0; i < ring.length; i += 2) {
+    const j = (i + 2) % ring.length;
+    area += ring[i] * ring[j + 1] - ring[j] * ring[i + 1];
+    minX = Math.min(minX, ring[i]);
+    maxX = Math.max(maxX, ring[i]);
+    minY = Math.min(minY, ring[i + 1]);
+    maxY = Math.max(maxY, ring[i + 1]);
+    const len = Math.hypot(ring[j] - ring[i], ring[j + 1] - ring[i + 1]);
+    if (len > longest) {
+      longest = len;
+      ang = Math.atan2(ring[j + 1] - ring[i + 1], ring[j] - ring[i]);
+    }
+  }
+  area = Math.abs(area) / 2;
+  if (area < 120) return null;
+  let seed = Math.floor(Math.abs(cx * 13.1 + cy * 7.3)) + 1;
+  const rnd = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  const want = Math.min(9, Math.max(2, Math.round(area / 220)));
+  const boxes: THREE.BufferGeometry[] = [];
+  const c = Math.cos(ang);
+  const sn = Math.sin(ang);
+  for (let k = 0; k < want * 6 && boxes.length < want; k++) {
+    const big = rnd() < 0.25;
+    const w = big ? 4 + rnd() * 5 : 1.2 + rnd() * 2.2;
+    const d = big ? 3 + rnd() * 4 : 1 + rnd() * 1.6;
+    const h = big ? 2.2 + rnd() * 1.6 : 0.8 + rnd() * 0.9;
+    const x = minX + rnd() * (maxX - minX);
+    const y = minY + rnd() * (maxY - minY);
+    // 箱の四隅（＋少し余白）が屋上に収まるときだけ置く
+    const ok = [-1, 1].every((a) =>
+      [-1, 1].every((b) => pointIn(x + ((a * (w / 2 + 1)) * c - b * (d / 2 + 1) * sn), y + ((a * (w / 2 + 1)) * sn + b * (d / 2 + 1) * c), ring)),
+    );
+    if (!ok) continue;
+    // ひさしの板（インデックスなし）とまとめるので、箱もインデックスなしにそろえる
+    const g = new THREE.BoxGeometry(w, h, d).toNonIndexed();
+    g.rotateY(-ang);
+    g.translate(x - cx, top + h / 2, -(y - cy));
+    boxes.push(g);
+  }
+  if (!boxes.length) return null;
+  const merged = mergeGeometries(boxes);
+  boxes.forEach((g) => g.dispose());
+  return merged;
 }
 
 function pointIn(x: number, y: number, p: number[]) {
