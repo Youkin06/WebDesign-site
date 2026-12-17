@@ -39,7 +39,7 @@ export function CategoryBand({ counts }: Props) {
             <Reveal key={key} delay={i * 60} className="shrink-0 snap-start">
               <Link
                 href={`/neta/?cat=${key}`}
-                className="group relative block h-[121px] w-[272px] overflow-hidden border-2 border-ink transition-transform hover:rotate-[-1deg]"
+                className="group relative block h-[121px] w-[272px] overflow-hidden border-2 border-ink"
                 style={{ background: c.color }}
               >
                 <span className="absolute top-1.5 left-2.5 rounded-[3px] bg-ink px-1.5 text-[11px] font-black text-white">{count}本</span>
