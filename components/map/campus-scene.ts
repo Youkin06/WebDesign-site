@@ -107,6 +107,9 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
   renderer.toneMappingExposure = 0.95;
   renderer.domElement.style.touchAction = "none";
   renderer.domElement.style.display = "block";
+  // 最初の 1 枚を描き終えるまでは見せない（何も描いていない黒い画面が出ないように）
+  renderer.domElement.style.opacity = "0";
+  renderer.domElement.style.transition = "opacity 0.6s ease";
   container.appendChild(renderer.domElement);
   const maxAniso = renderer.capabilities.getMaxAnisotropy();
   for (const t of [aerial, wide, concrete, grassTex, leafTex]) t.anisotropy = maxAniso;
@@ -261,12 +264,12 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
   // 池：シーンを描き直す鏡の映り込みはやめ、空だけを映す軽い水面にする
   const waterMat = new THREE.MeshPhysicalMaterial({
     color: 0x173a3a,
-    roughness: 0.12,
+    roughness: 0.16,
     metalness: 0,
     normalMap: waterNormals,
     normalScale: new THREE.Vector2(0.35, 0.35),
     clearcoat: 1,
-    clearcoatRoughness: 0.08,
+    clearcoatRoughness: 0.16,
   });
   waterNormals.repeat.set(1 / 18, 1 / 18);
   waterMat.onBeforeCompile = (s) => addFogUniforms(s);
@@ -344,7 +347,7 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
             diffuseColor.rgb = texture2D(uAerial, auv).rgb * 1.05;
           }`,
         )
-        .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.03, winMask);")
+        .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.14, winMask);")
         .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.9, winMask);")
         .replace(
           "#include <emissivemap_fragment>",
@@ -466,6 +469,20 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
   const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: small ? 0 : 4 });
   const composer = new EffectComposer(renderer, rt);
   composer.addPass(new RenderPass(scene, camera));
+  // つやのある面に太陽がちょうど映ると、明るさが計算の上限を超えて NaN になり、
+  // 光のにじみ（bloom）で画面全体に広がって真っ暗になる。にじみの前に取り除く
+  composer.addPass(
+    new ShaderPass({
+      uniforms: { tDiffuse: { value: null } },
+      vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+      fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;
+        void main() {
+          vec4 c = texture2D(tDiffuse, vUv);
+          if (any(isnan(c.rgb)) || any(isinf(c.rgb))) c.rgb = vec3(0.0);
+          gl_FragColor = vec4(clamp(c.rgb, 0.0, 32.0), 1.0);
+        }`,
+    }),
+  );
   // 水面や窓のきらめきだけが少しにじむように
   const bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.55, 0.5, 0.9);
   composer.addPass(bloom);
@@ -650,6 +667,7 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
       shadowNv = nv;
     }
     composer.render(dt);
+    if (renderer.domElement.style.opacity === "0") renderer.domElement.style.opacity = "1";
   };
 
   const topAt = (x: number, y: number) => {
@@ -666,6 +684,13 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
     const lz = -y - b.position.z;
     return lx >= bb.min.x && lx <= bb.max.x && lz >= bb.min.z && lz <= bb.max.z;
   };
+
+  // 描き始める前に、すべての材質のシェーダーを組み立てておく（途中で画面が止まったり黒くなったりしないように）
+  try {
+    await renderer.compileAsync(scene, camera);
+  } catch {
+    // 組み立てに失敗しても、描くときにもう一度組み立てられる
+  }
 
   // 画面に見えているときだけ描く
   let raf = 0;
@@ -698,6 +723,8 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
     renderer.setSize(w, h);
     composer.setSize(w, h);
     renderer.getDrawingBufferSize(size);
+    // 大きさを変えると画面が空になるので、次のフレームを待たずにすぐ描き直す
+    if (running) frame();
   });
   ro.observe(container);
 

@@ -353,8 +353,8 @@ export function createTraffic(scene: THREE.Scene, data: CampusData, heightAt: (x
   }
   routes.sort((a, b) => b.total - a.total);
   const body = new RoundedBoxGeometry(1, 1, 1, 2, 0.18);
-  const bodyMat = withFog(new THREE.MeshPhysicalMaterial({ roughness: 0.25, metalness: 0.4, clearcoat: 1, clearcoatRoughness: 0.08 }));
-  const glassMat = withFog(new THREE.MeshPhysicalMaterial({ color: 0x0b0f14, roughness: 0.05, metalness: 0.9 }));
+  const bodyMat = withFog(new THREE.MeshPhysicalMaterial({ roughness: 0.25, metalness: 0.4, clearcoat: 1, clearcoatRoughness: 0.18 }));
+  const glassMat = withFog(new THREE.MeshPhysicalMaterial({ color: 0x0b0f14, roughness: 0.16, metalness: 0.9 }));
   const headMat = withFog(new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.95, 0.85).multiplyScalar(8) }));
   const tailMat = withFog(new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.05, 0.03).multiplyScalar(6) }));
   const lamp = new THREE.BoxGeometry(1, 1, 1);
