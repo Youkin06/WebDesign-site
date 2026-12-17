@@ -27,6 +27,23 @@ export function LoadingScreen() {
   const [progress, setProgress] = useState(0);
   preload(BILL, { as: "image", fetchPriority: "high" });
 
+  // 読み込み画面が出ている間は、後ろのページを上下にスクロールさせない
+  useEffect(() => {
+    if (done) return;
+    const html = document.documentElement;
+    const prev = [html.style.overflow, document.body.style.overflow];
+    html.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+    const stop = (e: Event) => e.preventDefault();
+    window.addEventListener("wheel", stop, { passive: false });
+    window.addEventListener("touchmove", stop, { passive: false });
+    return () => {
+      [html.style.overflow, document.body.style.overflow] = prev;
+      window.removeEventListener("wheel", stop);
+      window.removeEventListener("touchmove", stop);
+    };
+  }, [done]);
+
   useEffect(() => {
     // 読み込み中は 85% まで少しずつ、読み込みが終わったら 100% まで進め、数え終わってから消す
     let loaded = document.readyState === "complete";
