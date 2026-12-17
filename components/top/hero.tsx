@@ -36,7 +36,7 @@ export function Hero() {
             </div>
           </div>
           {/* 昔の一万円札「風」のイラスト（Codex CLI で作成。本物と紛らわしくならないよう、模様・肖像は本物に似せず「見本」入り） */}
-          <div aria-hidden className="pointer-events-none absolute top-[88%] left-1/2 w-[170px] -translate-x-1/2 md:top-[89%] md:w-[250px]">
+          <div aria-hidden className="pointer-events-none absolute top-[91%] left-1/2 w-[170px] -translate-x-1/2 md:top-[92%] md:w-[250px]">
             <Image src="/images/bill.webp" alt="" width={600} height={301} className="hero-bill block h-auto w-full" />
           </div>
         </div>
