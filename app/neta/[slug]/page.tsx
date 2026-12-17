@@ -44,10 +44,7 @@ export default async function NetaDetail({ params }: PageProps<"/neta/[slug]">) 
                 <span className="text-[13px] font-black text-subtle">{noLabel(n.no)}</span>
               </div>
               <h1 className="font-rock text-2xl leading-snug md:text-[32px]">{n.title}</h1>
-              <div className="flex items-center gap-[7px]">
-                <span className="grid size-6 place-items-center rounded-full bg-navy font-rock text-[11px] text-white">A</span>
-                <span className="text-[13px] font-bold text-muted">{n.author}</span>
-              </div>
+              <p className="text-xs font-bold text-subtle">文・{n.author}</p>
               <div className="flex flex-wrap gap-2">
                 {n.tags.map((t) => (
                   <span key={t.label} className="rounded-full border-[1.5px] bg-white px-2.5 py-0.5 text-xs font-black" style={{ borderColor: t.color, color: t.color }}>
