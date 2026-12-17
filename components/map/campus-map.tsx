@@ -39,14 +39,13 @@ export function CampusMap({ svg, dotFont }: { svg: string; dotFont: string }) {
   const control = useRef<MapControl>(null);
   const place = places.find((p) => p.key === selected)!;
   const list = allNeta.filter((n) => n.place === selected);
-  const spots = numbered.map((b, i) => ({ no: i + 1, short: b.label.split(/[ （]/)[0], anchor: b.anchor }));
 
   return (
     <div className="mx-auto flex max-w-[1152px] flex-col gap-[22px] px-4 pb-16 md:flex-row md:items-start">
       <style>{`.map-svg svg { width: 100%; height: auto; display: block; }`}</style>
 
       <div className="flex min-w-0 flex-col gap-3.5 md:w-[672px] md:shrink-0">
-        <Campus3D selected={selected} onSelect={setSelected} spots={spots} fallbackSvg={svg} control={control} />
+        <Campus3D selected={selected} onSelect={setSelected} fallbackSvg={svg} control={control} />
 
         <div className="flex flex-wrap gap-2">
           {places.map((p) => {
@@ -105,7 +104,7 @@ export function CampusMap({ svg, dotFont }: { svg: string; dotFont: string }) {
         </ol>
 
         <p className="text-xs font-bold text-muted">
-          黄色い建物や赤い旗を押すと、右の欄にその場所のネタが出ます。下の番号を押すと、地図がその建物に寄ります。地図で押せない場所のネタは上のボタンから見られます。
+          赤い旗か、旗の立った建物を押すと、その場所のネタが出ます。一覧の建物名を押すと、地図がその建物に寄ります。地図で押せない場所のネタは上のボタンから見られます。
         </p>
       </div>
 
