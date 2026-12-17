@@ -74,14 +74,6 @@ body {
   text-shadow: 0 4px 0 var(--color-ink);
 }
 
-/* ロゴの「学費回収」：赤に黒フチと黒い影 */
-.logo-mark {
-  color: var(--color-red);
-  -webkit-text-stroke: 4px var(--color-ink);
-  paint-order: stroke fill;
-  text-shadow: 3px 3px 0 var(--color-ink);
-}
-
 /* 押したときに沈むボタン */
 .press {
   transition: transform 0.12s ease, box-shadow 0.12s ease;
