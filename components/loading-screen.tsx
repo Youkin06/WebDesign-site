@@ -30,6 +30,8 @@ export function LoadingScreen() {
 
   useEffect(() => {
     if (!done) return;
+    // 読み込み画面が消えてから、ページの出てくる動きを始める（loading-screen.css）
+    document.documentElement.dataset.loaded = "true";
     const id = setTimeout(() => setGone(true), 600);
     return () => clearTimeout(id);
   }, [done]);
