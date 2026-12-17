@@ -35,9 +35,6 @@ export function MeltMeter() {
       <div className="h-2 w-full border-2 border-white bg-white/20">
         <div className="h-full bg-yellow" style={{ width: `${(t?.ratio ?? 0) * 100}%` }} />
       </div>
-      <p className="text-center text-[10px] font-bold text-[#d7e0f0]">
-        0:00から今この瞬間までの分。1日{Math.round(PER_DAY).toLocaleString()}円が、24時間かけて少しずつ溶けていきます。
-      </p>
     </div>
   );
 }
