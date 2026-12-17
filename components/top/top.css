@@ -1,0 +1,146 @@
+/* トップページだけで使う動き */
+@keyframes mosaic-left {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+@keyframes mosaic-right {
+  from { transform: translate3d(-50%, 0, 0); }
+  to { transform: translate3d(0, 0, 0); }
+}
+.mosaic-track {
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+.mosaic-left { animation-name: mosaic-left; }
+.mosaic-right { animation-name: mosaic-right; }
+
+@keyframes card-in {
+  0% { opacity: 0; transform: translateY(40px) rotate(-8deg) scale(0.8); }
+  60% { opacity: 1; transform: translateY(-6px) rotate(3deg) scale(1.02); }
+  100% { opacity: 1; transform: translateY(0) rotate(2deg) scale(1); }
+}
+.hero-card {
+  animation: card-in 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes ring-spin {
+  to { transform: rotate(360deg); }
+}
+.hero-ring {
+  filter: drop-shadow(5px 6px 0 rgba(26, 26, 26, 0.85));
+}
+/* 硬貨のフチ：ギザギザと刻印だけを回す */
+.coin-rim-spin {
+  transform-box: view-box;
+  transform-origin: 200px 200px;
+  animation: ring-spin 40s linear infinite;
+}
+
+@keyframes word-pop {
+  0% { opacity: 0; transform: scale(0.3) rotate(-10deg); }
+  70% { opacity: 1; transform: scale(1.12) rotate(2deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0); }
+}
+.hero-pop {
+  animation: word-pop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation-delay: 0.15s;
+}
+
+@keyframes cta-bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+.hero-cta {
+  animation: cta-bounce 1.6s ease-in-out 1.2s infinite;
+}
+.hero-cta:hover {
+  animation-play-state: paused;
+}
+
+@keyframes gacha-shake {
+  0%, 100% { transform: rotate(0); }
+  20% { transform: rotate(-8deg); }
+  40% { transform: rotate(7deg); }
+  60% { transform: rotate(-4deg); }
+  80% { transform: rotate(3deg); }
+}
+.gacha-wobble {
+  animation: gacha-shake 0.9s ease-in-out 2s infinite;
+  animation-iteration-count: infinite;
+  transform-origin: 50% 90%;
+}
+.gacha-wobble {
+  animation-duration: 3s;
+}
+
+@keyframes rainbow-shift {
+  from { background-position: 0% 50%; }
+  to { background-position: 200% 50%; }
+}
+.rainbow-band {
+  background: linear-gradient(90deg, #6fd6c6, #b7e07e, #ffd45a, #ff9f6b, #f26ba7, #9b6bf2, #6fd6c6);
+  background-size: 200% 100%;
+  animation: rainbow-shift 12s linear infinite;
+}
+
+/* ドット絵の顔の柄。Figma は 3 倍で並べて不透明度 12% */
+.pattern-bg {
+  position: relative;
+  isolation: isolate;
+  background-color: var(--color-paper);
+}
+.pattern-bg::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: url(/images/pattern.png);
+  background-size: 300px auto;
+  image-rendering: pixelated;
+  opacity: 0.12;
+  pointer-events: none;
+}
+
+@keyframes coin-flip {
+  0%, 70% { transform: rotateY(0deg); }
+  100% { transform: rotateY(360deg); }
+}
+.hero-coin {
+  animation: coin-flip 3.2s ease-in-out 1.4s infinite;
+}
+
+/* 中央のロゴ：ぐるっと回って弾んで出てきて、そのあとはふわふわ浮く。 */
+@keyframes logo-kv-in {
+  0% { opacity: 0; transform: scale(0.2) rotate(-200deg); }
+  65% { opacity: 1; transform: scale(1.12) rotate(6deg); }
+  82% { transform: scale(0.96) rotate(-2deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0); }
+}
+@keyframes logo-kv-float {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(-8px) rotate(-1.5deg); }
+}
+.hero-logo {
+  animation: logo-kv-in 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) 0.3s both;
+}
+.hero-logo-float {
+  animation: logo-kv-float 3.2s ease-in-out 1.3s infinite;
+}
+
+
+/* 中央のロゴのキラン。ヘッダーのロゴと同じ光り方で、赤い字とコインの形の型（logo-kv-shine-mask.png）の中だけを通す */
+@keyframes logo-kv-shine {
+  0%, 70% { background-position: 160% 0; }
+  100% { background-position: -60% 0; }
+}
+.hero-logo-shine {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.75) 50%, transparent 65%) no-repeat;
+  background-size: 250% 100%;
+  -webkit-mask: url(/images/logo-kv-shine-mask.png) center / 100% 100% no-repeat;
+  mask: url(/images/logo-kv-shine-mask.png) center / 100% 100% no-repeat;
+  animation: logo-kv-shine 4.5s ease-in-out 1.6s infinite;
+}

@@ -1,0 +1,16 @@
+<svg width="200" height="200" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M134 78H26C22.6863 78 20 80.6863 20 84V162C20 165.314 22.6863 168 26 168H134C137.314 168 140 165.314 140 162V84C140 80.6863 137.314 78 134 78Z" fill="#2D3440" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke="#222222"/>
+<path d="M20 78L132 46L138 68L26 100L20 78Z" fill="white" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke="#222222"/>
+<path d="M42 72L56 48ZM72 64L86 40ZM102 55L116 31Z" fill="black"/>
+<path d="M42 72L56 48M72 64L86 40M102 55L116 31" stroke-width="10" stroke="#222222"/>
+<g opacity="0.5">
+<path d="M40 100H120ZM40 122H120ZM40 144H90Z" fill="black"/>
+<path d="M40 100H120M40 122H120M40 144H90" stroke-width="5" stroke="white"/>
+</g>
+<path d="M140 100H188L180 176H148L140 100Z" fill="white" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke="#222222"/>
+<path d="M150 100L154 176ZM166 100V176ZM178 100L174 176Z" fill="black"/>
+<path d="M150 100L154 176M166 100V176M178 100L174 176" stroke-width="5" stroke="#FF5A4E"/>
+<path d="M148 104C153.523 104 158 99.5228 158 94C158 88.4772 153.523 84 148 84C142.477 84 138 88.4772 138 94C138 99.5228 142.477 104 148 104Z" fill="#FFD84D" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke="#222222"/>
+<path d="M166 99C172.075 99 177 94.0751 177 88C177 81.9249 172.075 77 166 77C159.925 77 155 81.9249 155 88C155 94.0751 159.925 99 166 99Z" fill="#FFD84D" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke="#222222"/>
+<path d="M182 105C186.971 105 191 100.971 191 96C191 91.0294 186.971 87 182 87C177.029 87 173 91.0294 173 96C173 100.971 177.029 105 182 105Z" fill="#FFD84D" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke="#222222"/>
+</svg>
