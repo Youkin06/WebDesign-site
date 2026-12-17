@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { HeroMosaic } from "@/components/top/hero-mosaic";
 import { allNeta } from "@/lib/neta";
@@ -18,16 +19,12 @@ export function Hero() {
             <p className="hero-pop absolute top-[6%] left-1/2 w-max -translate-x-1/2 font-dela text-lg text-flame [-webkit-text-stroke:4px_#fff] [paint-order:stroke_fill] md:top-[11%] md:text-4xl">
               SFC生のための学費回収メディア
             </p>
-            <div className="absolute inset-x-0 top-[20%] flex flex-col items-center md:top-[23%]">
-              <span className="hero-pop hero-word font-dela text-[84px] leading-none text-ink [text-shadow:0_6px_0_#1a1a1a] [-webkit-text-stroke:3px_#fff] md:text-[118px]" style={{ animationDelay: "0.25s" }}>
-                学費
-              </span>
-              <span
-                className="hero-pop hero-word mt-1 bg-gradient-to-b from-[#ffb36b] via-[#e8452c] to-[#c2291b] bg-clip-text font-dela text-[100px] leading-none text-transparent [-webkit-text-stroke:4px_#1a1a1a] [filter:drop-shadow(0_8px_0_#1a1a1a)] md:text-[142px]"
-                style={{ animationDelay: "0.4s" }}
-              >
-                回収
-              </span>
+            {/* 「学費／回収」のロゴ（Codex CLI で作った画像）。後ろのリングは回り続ける */}
+            <div className="hero-logo absolute inset-x-0 top-[21%] mx-auto w-[54%] md:top-[19.5%] md:w-[56%]">
+              <div className="hero-logo-float relative">
+                <Image src="/images/logo-kv.webp" alt="学費回収" width={892} height={900} priority className="block h-auto w-full" />
+                <span aria-hidden className="hero-logo-shine" />
+              </div>
             </div>
             <div className="absolute inset-x-0 bottom-[12%] flex justify-center md:bottom-[9%]">
               <span className="hero-pop rounded-xl bg-teal px-7 py-0.5 font-dela text-2xl text-white shadow-[0_5px_0_#0c5f52] md:px-[52px] md:text-[40px]" style={{ animationDelay: "0.6s" }}>

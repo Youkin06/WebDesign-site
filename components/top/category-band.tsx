@@ -30,21 +30,22 @@ export function CategoryBand({ counts }: Props) {
   const move = (d: number) => track.current?.scrollBy({ left: d * 284, behavior: "smooth" });
 
   return (
-    <section className="rainbow-band relative border-b-4 border-ink py-4 md:py-[26px]">
+    <section className="rainbow-band relative border-b-4 border-ink py-2 md:py-[18px]">
       <Arrow dir="prev" onClick={() => move(-1)} />
-      <div ref={track} className="mx-auto flex max-w-[1152px] snap-x gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none]">
+      <div ref={track} className="mx-auto flex max-w-[1152px] snap-x gap-4 overflow-x-auto px-4 py-2 [scrollbar-width:none]">
         {counts.map(({ key, count }, i) => {
           const c = categories[key];
           return (
             <Reveal key={key} delay={i * 60} className="shrink-0 snap-start">
               <Link
                 href={`/neta/?cat=${key}`}
-                className="group relative block h-[117px] w-[268px] overflow-hidden border-4 border-white shadow-[0_0_0_2px_#1a1a1a] transition-transform hover:-translate-y-1 hover:rotate-[-1deg]"
+                className="group relative block h-[121px] w-[272px] overflow-hidden border-2 border-ink transition-transform hover:-translate-y-1 hover:rotate-[-1deg]"
                 style={{ background: c.color }}
               >
                 <span className="absolute top-1.5 left-2.5 rounded-[3px] bg-ink px-1.5 text-[11px] font-black text-white">{count}本</span>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={`/images/illust/${c.illust}.svg`} alt="" className="absolute -top-2 right-0 size-[131px] transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6" />
+                <span aria-hidden className="pointer-events-none absolute inset-0 z-10 border-4 border-white" />
                 <span className="absolute bottom-2 left-3 font-rock text-[19px] text-white [-webkit-text-stroke:4px_#1a1a1a] [paint-order:stroke_fill]">{c.label}</span>
               </Link>
             </Reveal>
