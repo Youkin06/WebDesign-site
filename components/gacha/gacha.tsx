@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { allNeta, netaHref, thumb, type Neta } from "@/lib/neta";
 import "./gacha.css";
 
@@ -57,10 +57,37 @@ function Badge({ r }: { r: Rarity }) {
   return <span className={`inline-block min-w-[38px] self-start border-2 border-ink px-2 text-center font-dela text-sm ${rarityStyle[r]}`}>{r}</span>;
 }
 
-export function Gacha() {
+type Phase = "idle" | "turning" | "dropping" | "opening" | "done";
+
+// カプセルの色（レア度ごと）
+const capsuleTop: Record<Rarity, string> = {
+  SSR: "linear-gradient(135deg, #fff1a8, #f5c542 45%, #d99a1e)",
+  SR: "linear-gradient(135deg, #ffffff, #c9d1de 50%, #8e9bb0)",
+  R: "#2f80ed",
+};
+
+// 角度（度）。画面の座標は下向きが +y なので、時計回りが +
+const angleOf = (e: { clientX: number; clientY: number }, el: Element) => {
+  const r = el.getBoundingClientRect();
+  return (Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180) / Math.PI;
+};
+
+export function Gacha({ machine }: { machine: string }) {
   const [pulls, setPulls] = useState<Pull[] | null>(null);
-  const [spinning, setSpinning] = useState(false);
+  const [caps, setCaps] = useState<Pull[] | null>(null);
+  const [opened, setOpened] = useState([false, false, false]);
+  const [phase, setPhase] = useState<Phase>("idle");
   const [modal, setModal] = useState(false);
+  const [knob, setKnob] = useState(0);
+  const [knobAnim, setKnobAnim] = useState(true);
+  const knobBase = useRef(0);
+  const drag = useRef<{ last: number; moved: number } | null>(null);
+  const suppressClick = useRef(false);
+  const timers = useRef<number[]>([]);
+
+  const speed = () => (window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0.15 : 1);
+  const later = (ms: number, fn: () => void) => timers.current.push(window.setTimeout(fn, ms * speed()));
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
   useEffect(() => {
     if (!modal) return;
@@ -69,32 +96,166 @@ export function Gacha() {
     return () => window.removeEventListener("keydown", onKey);
   }, [modal]);
 
+  const busy = phase === "turning" || phase === "dropping";
+
+  // ① つまみを1回転させて ② 中が混ざり ③ カプセルが3つ転がり出る
   const spin = () => {
-    if (spinning) return;
-    setModal(false);
-    setSpinning(true);
+    if (busy) return;
     const result = draw();
-    setTimeout(() => {
-      setPulls(result);
-      setSpinning(false);
+    setModal(false);
+    setPulls(null);
+    setCaps(result);
+    setOpened([false, false, false]);
+    knobBase.current += 360;
+    setKnobAnim(true);
+    setKnob(knobBase.current);
+    setPhase("turning");
+    later(1100, () => setPhase("dropping"));
+    later(1100 + 2 * 350 + 950, () => setPhase("opening"));
+  };
+
+  // ④ カプセルを開ける。3つとも開いたら、おすすめを出す
+  const open = (i: number) => setOpened((o) => (o[i] ? o : o.map((v, j) => v || j === i)));
+  useEffect(() => {
+    if (phase !== "opening" || !opened.every(Boolean)) return;
+    const id = window.setTimeout(() => {
+      setPulls(caps);
+      setPhase("done");
       setModal(true);
-    }, 1300);
+    }, 900 * speed());
+    return () => clearTimeout(id);
+  }, [opened, phase, caps]);
+  const openAll = () => [0, 1, 2].forEach((i) => later(i * 180, () => open(i)));
+
+  // つまみをドラッグで回す。時計回りに 300° 回したらガチャが回る
+  const onKnobDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (busy) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    drag.current = { last: angleOf(e, e.currentTarget), moved: 0 };
+    suppressClick.current = false;
+    setKnobAnim(false);
+  };
+  const onKnobMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const d = drag.current;
+    if (!d) return;
+    const a = angleOf(e, e.currentTarget);
+    let delta = a - d.last;
+    if (delta > 180) delta -= 360;
+    if (delta < -180) delta += 360;
+    d.last = a;
+    if (delta <= 0) return;
+    d.moved += delta;
+    if (d.moved > 8) suppressClick.current = true;
+    setKnob(knobBase.current + Math.min(d.moved, 359));
+    if (d.moved >= 300) {
+      drag.current = null;
+      spin();
+    }
+  };
+  const onKnobUp = () => {
+    const d = drag.current;
+    drag.current = null;
+    if (d && d.moved > 8) {
+      // 回しきらなかったら戻す
+      setKnobAnim(true);
+      setKnob(knobBase.current);
+    }
   };
 
   const top = pulls?.[0];
+  const allOpened = opened.every(Boolean);
 
   return (
     <div className="mx-auto flex max-w-[1152px] flex-col gap-8 px-4 pb-16 md:flex-row md:items-start">
-      <div className="flex flex-col items-center gap-[18px] border-[3px] border-ink bg-white px-4 pt-7 pb-10 shadow-hard md:w-[490px] md:shrink-0">
-        <div className="relative">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/images/gacha-machine.svg" alt="学費回収ガチャのマシン" className={`h-[420px] ${spinning ? "machine-shake" : ""}`} />
-          {spinning && <span className="capsule-drop absolute top-[66%] left-1/2 size-12 rounded-full border-[3px] border-ink bg-[linear-gradient(180deg,#ffd52e_50%,#fff_50%)]" />}
+      <div className="flex flex-col items-center gap-[18px] border-[3px] border-ink bg-white px-2 pt-7 pb-8 shadow-hard md:w-[490px] md:shrink-0 md:px-4">
+        <div
+          className="gm-machine relative h-[420px] w-[300px]"
+          data-phase={phase}
+          data-anim={knobAnim ? "1" : "0"}
+          style={{ "--knob": `${knob}deg` } as React.CSSProperties}
+        >
+          <div className="h-full w-full" role="img" aria-label="学費回収ガチャのマシン" dangerouslySetInnerHTML={{ __html: machine }} />
+          {/* つまみ（押す・ドラッグで回す） */}
+          <button
+            type="button"
+            aria-label="つまみを回してガチャを回す"
+            disabled={busy}
+            onClick={() => {
+              if (suppressClick.current) {
+                suppressClick.current = false;
+                return;
+              }
+              spin();
+            }}
+            onPointerDown={onKnobDown}
+            onPointerMove={onKnobMove}
+            onPointerUp={onKnobUp}
+            onPointerCancel={onKnobUp}
+            className="absolute top-[248px] left-[134px] size-[72px] cursor-grab touch-none rounded-full focus-visible:outline-4 focus-visible:outline-yellow active:cursor-grabbing"
+          />
+          {(phase === "idle" || phase === "done") && (
+            <span aria-hidden className="gm-hint pointer-events-none absolute top-[258px] left-[206px] font-dela text-3xl text-red [-webkit-text-stroke:2px_#fff] [paint-order:stroke_fill]">
+              ↻
+            </span>
+          )}
         </div>
-        <button type="button" onClick={spin} disabled={spinning} className="press h-[60px] border-[3px] border-ink bg-yellow px-11 text-xl font-black shadow-drop disabled:opacity-60">
-          {spinning ? "回しています…" : "ガチャを回す"}
-        </button>
-        <p className="text-sm font-black text-muted">1回で3つ出ます。SSRは2種類だけ</p>
+
+        {/* 出てきたカプセル */}
+        <div className="grid w-full max-w-[330px] grid-cols-3 gap-3" aria-live="polite">
+          {[0, 1, 2].map((i) => {
+            const p = caps?.[i];
+            const show = p && phase !== "idle" && phase !== "turning";
+            const isOpen = opened[i];
+            return (
+              <div key={i} className="flex min-h-[80px] flex-col items-center">
+                {show && !isOpen && (
+                  <div
+                    className="gm-capsule"
+                    style={{ "--fx": `calc(${1 - i} * (100% + 12px))`, "--fy": "-136px", animationDelay: `${i * 350}ms` } as React.CSSProperties}
+                  >
+                    <span className={`block rounded-full ${p.rarity === "SSR" ? "gm-ssr" : ""}`}>
+                    <button
+                      type="button"
+                      onClick={() => open(i)}
+                      aria-label={`${i + 1}つめのカプセルを開ける`}
+                      className={`relative block size-[72px] rounded-full ${phase === "opening" ? "gm-capsule-wait" : ""}`}
+                      style={{ animationDelay: `${i * 0.2}s` }}
+                    >
+                      <span className="gm-top absolute inset-x-0 top-0 h-1/2 rounded-t-full border-[3px] border-b-[1.5px] border-ink" style={{ background: capsuleTop[p.rarity] }}>
+                        <span className="absolute top-2 left-3 size-3 rounded-full bg-white/70" />
+                      </span>
+                      <span className="gm-bottom absolute inset-x-0 bottom-0 h-1/2 rounded-b-full border-[3px] border-t-[1.5px] border-ink bg-white" />
+                      <span className="absolute inset-0 grid place-items-center font-dela text-lg text-ink">?</span>
+                    </button>
+                    </span>
+                  </div>
+                )}
+                {show && isOpen && (
+                  <Link href={netaHref(p.neta.slug)} className="gm-reveal group block w-full">
+                    <Image src={thumb(p.neta.slug)} alt="" width={300} height={169} className="w-full border-2 border-ink" />
+                    <span className="mt-1 flex">
+                      <Badge r={p.rarity} />
+                    </span>
+                    <span className="mt-1 line-clamp-3 block text-[11px] leading-snug font-black group-hover:underline">{p.neta.title}</span>
+                  </Link>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {phase === "opening" && !allOpened ? (
+          <button type="button" onClick={openAll} className="press h-[60px] border-[3px] border-ink bg-white px-9 text-xl font-black shadow-drop">
+            まとめて開ける
+          </button>
+        ) : (
+          <button type="button" onClick={spin} disabled={busy || (phase === "opening" && !allOpened)} className="press h-[60px] border-[3px] border-ink bg-yellow px-11 text-xl font-black shadow-drop disabled:opacity-60">
+            {busy ? "回しています…" : phase === "done" ? "もう1回まわす" : "ガチャを回す"}
+          </button>
+        )}
+        <p className="text-center text-sm font-black text-muted">
+          {phase === "opening" && !allOpened ? "カプセルを押して開けよう" : "つまみを回すか、ボタンを押してね。1回で3つ出ます。SSRは2種類だけ"}
+        </p>
       </div>
 
       <div className="flex-1">
