@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { netaHref, thumb, type Neta } from "@/lib/neta";
 
 type Props = {
@@ -26,21 +26,64 @@ function Arrow({ dir, onClick }: { dir: "prev" | "next"; onClick: () => void }) 
   );
 }
 
-// 「いま人気のネタ」「殿堂入りのネタ」のタブとカルーセル
+// 「いま人気のネタ」「殿堂入りのネタ」のタブとカルーセル。
+// 1枚ずつ横に送り、最後まで行ったら最初に戻る。丸は今いちばん左にあるネタを表す
 export function Popular({ popular, hall }: Props) {
   const [tab, setTab] = useState<"popular" | "hall">("popular");
-  const [page, setPage] = useState(0);
+  const [index, setIndex] = useState(0);
+  const [animate, setAnimate] = useState(true);
+  const [step, setStep] = useState(0);
+  const [paused, setPaused] = useState(false);
   const track = useRef<HTMLDivElement>(null);
+  const touchX = useRef<number | null>(null);
   const items = tab === "popular" ? popular : hall;
+  const n = items.length;
+  const page = ((index % n) + n) % n;
 
-  const go = (i: number) => {
-    const el = track.current;
-    if (!el) return;
-    const n = (i + items.length) % items.length;
-    const card = el.children[n] as HTMLElement | undefined;
-    el.scrollTo({ left: card ? card.offsetLeft - el.offsetLeft : 0, behavior: "smooth" });
-    setPage(n);
+  // カード1枚ぶんの幅（カードの幅＋すきま）を測る
+  useEffect(() => {
+    const measure = () => {
+      const el = track.current;
+      const [a, b] = [el?.children[0] as HTMLElement | undefined, el?.children[1] as HTMLElement | undefined];
+      if (a && b) setStep(b.offsetLeft - a.offsetLeft);
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [tab]);
+
+  const go = useCallback(
+    (to: number) => {
+      if (to < 0) {
+        // 先頭より前：同じ並びの2周目に瞬間移動してから、1枚戻す
+        setAnimate(false);
+        setIndex(n);
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          setAnimate(true);
+          setIndex(n - 1);
+        }));
+        return;
+      }
+      setAnimate(true);
+      setIndex(to);
+    },
+    [n],
+  );
+
+  // 2周目に入ったら、動きが終わったところで1周目の同じ位置に瞬間移動する
+  const onTransitionEnd = () => {
+    if (index >= n) {
+      setAnimate(false);
+      setIndex(index - n);
+    }
   };
+
+  // 自動で送る。マウスを乗せている間は止める
+  useEffect(() => {
+    if (paused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const id = setInterval(() => go(index + 1), 4500);
+    return () => clearInterval(id);
+  }, [paused, index, go]);
 
   const tabs = [
     { key: "popular" as const, label: "いま人気のネタ", icon: "/images/medal.svg" },
@@ -57,8 +100,8 @@ export function Popular({ popular, hall }: Props) {
             aria-selected={tab === t.key}
             onClick={() => {
               setTab(t.key);
-              setPage(0);
-              track.current?.scrollTo({ left: 0 });
+              setAnimate(false);
+              setIndex(0);
             }}
             className="group flex flex-col gap-2"
           >
@@ -76,39 +119,61 @@ export function Popular({ popular, hall }: Props) {
         ))}
       </div>
 
-      <div className="relative mx-auto mt-[22px] max-w-[1120px]">
-        <Arrow dir="prev" onClick={() => go(page - 1)} />
-        <div
-          ref={track}
-          key={tab}
-          className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3 [scrollbar-width:none] md:gap-8"
-        >
-          {items.map((n, i) => (
-            <Link
-              key={n.slug}
-              href={netaHref(n.slug)}
-              style={{ animationDelay: `${i * 80}ms` }}
-              className="group animate-fade-up w-[300px] shrink-0 snap-start shadow-[0_6px_0_rgba(0,0,0,0.25)] transition-transform hover:-translate-y-1.5 md:w-[352px]"
-            >
-              <div className="overflow-hidden">
-                <Image src={thumb(n.slug)} alt="" width={760} height={428} className="aspect-[352/198] w-full object-cover transition-transform duration-500 group-hover:scale-105" />
-              </div>
-              <p className="h-[88px] bg-red px-[18px] py-3.5 text-[17px] leading-normal font-black text-white">{n.title}</p>
-            </Link>
-          ))}
+      <div
+        className="relative mx-auto mt-[22px] max-w-[1120px]"
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+        onFocus={() => setPaused(true)}
+        onBlur={() => setPaused(false)}
+      >
+        <Arrow dir="prev" onClick={() => go(index - 1)} />
+        <div className="overflow-hidden pb-3">
+          <div
+            ref={track}
+            key={tab}
+            onTransitionEnd={onTransitionEnd}
+            onTouchStart={(e) => (touchX.current = e.touches[0].clientX)}
+            onTouchEnd={(e) => {
+              if (touchX.current === null) return;
+              const dx = e.changedTouches[0].clientX - touchX.current;
+              if (Math.abs(dx) > 40) go(index + (dx < 0 ? 1 : -1));
+              touchX.current = null;
+            }}
+            className={`flex gap-4 md:gap-8 ${animate ? "transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]" : ""}`}
+            style={{ transform: `translateX(${-index * step}px)` }}
+          >
+            {[...items, ...items].map((item, i) => (
+              <Link
+                key={`${item.slug}-${i}`}
+                href={netaHref(item.slug)}
+                aria-hidden={i >= n ? true : undefined}
+                tabIndex={i >= n ? -1 : undefined}
+                style={{ animationDelay: `${(i % n) * 80}ms` }}
+                className="group animate-fade-up w-[300px] shrink-0 shadow-[0_6px_0_rgba(0,0,0,0.25)] transition-transform hover:-translate-y-1.5 md:w-[352px]"
+              >
+                <div className="overflow-hidden">
+                  <Image src={thumb(item.slug)} alt="" width={760} height={428} className="aspect-[352/198] w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                </div>
+                <p className="h-[88px] bg-red px-[18px] py-3.5 text-[17px] leading-normal font-black text-white">{item.title}</p>
+              </Link>
+            ))}
+          </div>
         </div>
-        <Arrow dir="next" onClick={() => go(page + 1)} />
+        <Arrow dir="next" onClick={() => go(index + 1)} />
       </div>
 
-      <div className="mt-3 flex justify-center gap-2.5">
-        {items.map((n, i) => (
+      <div className="mt-2 flex justify-center">
+        {items.map((item, i) => (
           <button
-            key={n.slug}
+            key={item.slug}
             type="button"
             aria-label={`${i + 1}番目へ`}
+            aria-current={i === page ? true : undefined}
             onClick={() => go(i)}
-            className={`size-[13px] rounded-full border-2 border-ink transition-colors ${i === page ? "bg-ink" : "bg-white"}`}
-          />
+            className="grid size-11 place-items-center md:size-[23px]"
+          >
+            <span className={`block size-[13px] rounded-full border-2 border-ink transition-[background-color,transform] duration-300 ${i === page ? "scale-125 bg-ink" : "bg-white hover:scale-110"}`} />
+          </button>
         ))}
       </div>
     </section>
