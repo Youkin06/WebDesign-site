@@ -7,6 +7,7 @@ import { ArticleBody } from "@/components/neta/article-body";
 import { Comments } from "@/components/neta/comments";
 import { ShareButtons } from "@/components/neta/share";
 import { Reveal } from "@/components/reveal";
+import { ScrollToTop } from "@/components/scroll-to-top";
 import { SearchBar } from "@/components/search-bar";
 import { allNeta, categories, getNeta, netaHref, nextNeta, noLabel, thumb } from "@/lib/neta";
 
@@ -29,6 +30,7 @@ export default async function NetaDetail({ params }: PageProps<"/neta/[slug]">) 
 
   return (
     <>
+      <ScrollToTop />
       <SearchBar />
       <div className="mx-auto max-w-[1152px] px-4 pt-6 pb-16">
         <nav aria-label="パンくず" className="text-xs font-bold text-muted">
