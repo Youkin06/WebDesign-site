@@ -123,7 +123,7 @@ export function Campus3D({ selected, onSelect, fallbackSvg, control }: Props) {
   return (
     <figure>
     <div
-      className={`relative h-[440px] overflow-hidden border-[3px] border-ink shadow-hard transition-[background] duration-1000 md:h-[540px] ${
+      className={`relative isolate h-[440px] overflow-hidden border-[3px] border-ink shadow-hard transition-[background] duration-1000 md:h-[540px] ${
         night ? "bg-[linear-gradient(180deg,#0b1530_0%,#1e3a6b_70%,#3b4f86_100%)]" : "bg-[linear-gradient(180deg,#bfe3ff_0%,#e9f6ff_55%,#fff8e6_100%)]"
       }`}
     >

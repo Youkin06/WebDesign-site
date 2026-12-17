@@ -654,7 +654,8 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
       l.el.style.visibility = vis ? "visible" : "hidden";
       if (vis) {
         l.el.style.transform = `translate(${((v.x + 1) / 2) * w}px, ${((1 - v.y) / 2) * h}px) translate(-50%, -100%) scale(${scl})`;
-        l.el.style.zIndex = String(Math.round((1 - v.z) * 100000));
+        // 手前のラベルほど上に重ねる（地図の枠の中だけで効く。枠に isolate を付けている）
+        l.el.style.zIndex = String(Math.round((1 - v.z) * 900));
       }
     }
 
