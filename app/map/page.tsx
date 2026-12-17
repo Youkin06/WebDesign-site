@@ -18,7 +18,7 @@ export default function MapPage() {
       <SearchBar />
       <PageTitle
         title="キャンパスマップ"
-        lead="地図の建物を押すと、その場所で学費を取り返せるネタが出てきます。赤い旗の★の数はネタの本数です。番号は下の一覧と対応しています。"
+        lead="地図の建物を押すと、その場所で学費を取り返せるネタが出てきます。赤い旗の★の数はネタの本数です。"
       />
       <CampusMap svg={svg} dotFont={dotGothic.className} />
     </>

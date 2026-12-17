@@ -105,9 +105,9 @@ export default function Home() {
               {/* 3D のキャンパスマップを、夕方の全体が見える向きで撮ったもの */}
               <Image
                 src="/images/campus-map-3d.webp"
-                alt="SFCキャンパスの3Dマップ。夕暮れのキャンパスに、ネタのある建物の赤い旗が立っている"
+                alt="夕暮れのSFCキャンパスを上から見た3Dマップ"
                 width={1344}
-                height={1077}
+                height={1080}
                 sizes="(min-width: 768px) 620px, 100vw"
                 className="h-auto w-full"
               />

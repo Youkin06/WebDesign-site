@@ -14,17 +14,15 @@ export const placeAnchors: Record<string, string> = {
 };
 
 export type MapControl = { focus: (anchor: string) => void };
-export type NumberedSpot = { no: number; short: string; anchor?: string };
 
 type Props = {
   selected: string;
   onSelect: (key: string) => void;
-  spots: NumberedSpot[];
   fallbackSvg: string;
   control?: Ref<MapControl>;
 };
 
-export function Campus3D({ selected, onSelect, spots, fallbackSvg, control }: Props) {
+export function Campus3D({ selected, onSelect, fallbackSvg, control }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<CampusScene | null>(null);
   const labelRefs = useRef(new Map<string, HTMLElement>());
@@ -83,7 +81,7 @@ export function Campus3D({ selected, onSelect, spots, fallbackSvg, control }: Pr
     if (state !== "ready" || !scene || !data) return;
     const list = [...labelRefs.current.entries()].flatMap(([anchor, el]) => {
       const p = posOf(data, anchor);
-      return p ? [{ el, x: p[0], y: p[1], lift: Object.values(placeAnchors).includes(anchor) ? 4 : 2 }] : [];
+      return p ? [{ el, x: p[0], y: p[1], lift: 4 }] : [];
     });
     scene.setLabels(list);
   }, [state]);
@@ -119,7 +117,6 @@ export function Campus3D({ selected, onSelect, spots, fallbackSvg, control }: Pr
   }
 
   const flagPlaces = places.filter((p) => placeAnchors[p.key] && countOf(p.key) > 0);
-  const plain = spots.filter((s) => s.anchor && !Object.values(placeAnchors).includes(s.anchor));
 
   return (
     <figure>
@@ -130,27 +127,8 @@ export function Campus3D({ selected, onSelect, spots, fallbackSvg, control }: Pr
     >
       <div ref={box} className="absolute inset-0" aria-label="SFC の 3D マップ。ドラッグで回し、ホイールやピンチで拡大できます" role="img" />
 
-      {/* 建物のラベル（3D の地図が毎フレーム位置を動かす） */}
+      {/* ネタのある建物の旗（3D の地図が毎フレーム位置を動かす） */}
       <div className={`pointer-events-none absolute inset-0 transition-opacity duration-700 ${state === "ready" ? "opacity-100" : "opacity-0"}`}>
-        {plain.map((s) => (
-          <button
-            key={s.anchor}
-            type="button"
-            ref={(el) => {
-              if (el) labelRefs.current.set(s.anchor!, el);
-              else labelRefs.current.delete(s.anchor!);
-            }}
-            onClick={() => {
-              const p = dataRef.current && posOf(dataRef.current, s.anchor!);
-              if (p) sceneRef.current?.focus(p[0], p[1]);
-            }}
-            className="pointer-events-auto absolute left-0 top-0 flex origin-bottom items-center gap-1 rounded-full border-2 border-ink bg-white/90 py-px pl-px pr-2 text-[11px] font-black whitespace-nowrap shadow-[0_2px_0_0_#1a1a1a] will-change-transform"
-            style={{ visibility: "hidden" }}
-          >
-            <span className="grid size-[18px] place-items-center rounded-full bg-ink text-[10px] text-white">{s.no}</span>
-            {s.short}
-          </button>
-        ))}
         {flagPlaces.map((p) => {
           const on = p.key === selected;
           return (
