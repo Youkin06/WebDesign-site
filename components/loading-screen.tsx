@@ -1,14 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { preload } from "react-dom";
-import { PER_DAY } from "@/lib/neta";
+import { TUITION } from "@/lib/neta";
 import "./loading-screen.css";
 
 // 最初にサイトを開いたときだけ、読み込みが終わるまで出す画面。
-// 一万円札風のイラストがひらひら降ってきて、1日分の学費（約4,332円）を回収するまで数えあがる
-const MIN_SHOW_MS = 1200;
-const MAX_SHOW_MS = 8000;
+// 一万円札風のイラストがひらひら降ってきて、年間の学費（1,581,250円）を 100% 回収するまで数えあがる。
+// 数え終わる前には消えない
+const MAX_LOAD_MS = 8000;
 const BILL = "/images/bill.webp";
 
 // 降ってくるお札の位置・大きさ・速さ（毎回同じ並び）
@@ -24,40 +24,37 @@ const RAIN = [
 export function LoadingScreen() {
   const [done, setDone] = useState(false);
   const [gone, setGone] = useState(false);
-  const [yen, setYen] = useState(0);
-  const doneRef = useRef(false);
+  const [progress, setProgress] = useState(0);
   preload(BILL, { as: "image", fetchPriority: "high" });
 
   useEffect(() => {
-    const finish = () => {
-      const wait = Math.max(0, MIN_SHOW_MS - performance.now());
-      setTimeout(() => {
-        doneRef.current = true;
-        setDone(true);
-      }, wait);
+    // 読み込み中は 85% まで少しずつ、読み込みが終わったら 100% まで進め、数え終わってから消す
+    let loaded = document.readyState === "complete";
+    const onLoad = () => {
+      loaded = true;
     };
-    if (document.readyState === "complete") finish();
-    else window.addEventListener("load", finish, { once: true });
-    const fallback = setTimeout(() => {
-      doneRef.current = true;
-      setDone(true);
-    }, MAX_SHOW_MS);
+    if (!loaded) window.addEventListener("load", onLoad, { once: true });
+    const fallback = setTimeout(onLoad, MAX_LOAD_MS);
 
-    // 回収した学費の表示：読み込み中は 9 割まで少しずつ、終わったら一気に 1 日分まで
     let raf = 0;
-    let shown = 0;
-    const tick = () => {
-      const target = doneRef.current ? PER_DAY : PER_DAY * 0.9;
-      shown += (target - shown) * (doneRef.current ? 0.25 : 0.04);
-      setYen(Math.round(shown));
-      if (!doneRef.current || PER_DAY - shown > 1) raf = requestAnimationFrame(tick);
-      else setYen(Math.round(PER_DAY));
+    let p = 0;
+    let last = performance.now();
+    let finishTimer = 0;
+    const tick = (now: number) => {
+      const dt = Math.min(64, now - last);
+      last = now;
+      if (loaded) p = Math.min(1, p + dt / 700); // 終わったら 0.7 秒ほどで 100% まで
+      else p += (0.85 - p) * (1 - Math.exp(-dt / 900)); // 読み込み中はゆっくり 85% に近づく
+      setProgress(p);
+      if (p < 1) raf = requestAnimationFrame(tick);
+      else finishTimer = window.setTimeout(() => setDone(true), 450); // 100% を少し見せてから消す
     };
     raf = requestAnimationFrame(tick);
 
     return () => {
-      window.removeEventListener("load", finish);
+      window.removeEventListener("load", onLoad);
       clearTimeout(fallback);
+      clearTimeout(finishTimer);
       cancelAnimationFrame(raf);
     };
   }, []);
@@ -101,7 +98,14 @@ export function LoadingScreen() {
             <span>.</span>
           </span>
         </p>
-        <p className="loading-count -mt-2 font-dela text-3xl text-red">¥{yen.toLocaleString()}</p>
+        <p className="loading-count -mt-2 font-dela text-3xl text-red">¥{Math.round(TUITION * progress).toLocaleString()}</p>
+        <div className="-mt-2 flex w-[260px] items-center gap-2">
+          <div className="h-3 flex-1 overflow-hidden rounded-full border-2 border-ink bg-white">
+            <div className="h-full bg-yellow" style={{ width: `${progress * 100}%` }} />
+          </div>
+          <span className="loading-count w-12 text-right text-sm font-black">{Math.floor(progress * 100)}%</span>
+        </div>
+        <p className="-mt-2 text-xs font-bold text-muted">年間の学費 ¥{TUITION.toLocaleString()} を回収するまで</p>
       </div>
     </div>
   );
