@@ -53,3 +53,9 @@
     animation: none;
   }
 }
+
+/* 読み込み画面が出ている間は、ページの出てくる動きを止めておく */
+html:not([data-loaded]) main *,
+html:not([data-loaded]) header * {
+  animation-play-state: paused !important;
+}
