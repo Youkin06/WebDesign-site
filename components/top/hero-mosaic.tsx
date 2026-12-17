@@ -1,4 +1,4 @@
-import { allNeta, thumb } from "@/lib/neta";
+import { allNeta, thumbSm } from "@/lib/neta";
 
 const ROWS = 7;
 const PER_ROW = 9;
@@ -23,9 +23,10 @@ export function HeroMosaic() {
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   key={i}
-                  src={thumb(slug)}
+                  src={thumbSm(slug)}
                   alt=""
                   loading={r < 5 ? "eager" : "lazy"}
+                  decoding="async"
                   className="h-[100px] w-[178px] shrink-0 rounded-[4px] object-cover md:h-[172px] md:w-[306px]"
                 />
               ))}

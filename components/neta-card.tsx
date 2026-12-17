@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { LikeCount } from "@/components/like";
-import { categories, netaHref, noLabel, thumb, type Neta } from "@/lib/neta";
+import { categories, netaHref, noLabel, thumbMd, type Neta } from "@/lib/neta";
 
 type Props = {
   neta: Neta;
@@ -16,7 +16,7 @@ export function NetaCard({ neta, size = "md" }: Props) {
     <Link href={netaHref(neta.slug)} className="group block">
       <div className="overflow-hidden rounded-[4px] bg-white">
         <Image
-          src={thumb(neta.slug)}
+          src={thumbMd(neta.slug)}
           alt={neta.title}
           width={760}
           height={428}

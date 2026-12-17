@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { netaHref, thumb, type Neta } from "@/lib/neta";
+import { netaHref, thumbMd, type Neta } from "@/lib/neta";
 
 type Props = {
   popular: Neta[];
@@ -152,7 +152,7 @@ export function Popular({ popular, hall }: Props) {
                 className="group animate-fade-up w-[300px] shrink-0 shadow-[0_6px_0_rgba(0,0,0,0.25)] transition-transform hover:-translate-y-1.5 md:w-[352px]"
               >
                 <div className="overflow-hidden">
-                  <Image src={thumb(item.slug)} alt="" width={760} height={428} className="aspect-[352/198] w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                  <Image src={thumbMd(item.slug)} alt="" width={760} height={428} className="aspect-[352/198] w-full object-cover transition-transform duration-500 group-hover:scale-105" />
                 </div>
                 <p className="h-[88px] bg-red px-[18px] py-3.5 text-[17px] leading-normal font-black text-white">{item.title}</p>
               </Link>

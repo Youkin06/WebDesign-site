@@ -11,7 +11,7 @@ import { Hero } from "@/components/top/hero";
 import { Popular } from "@/components/top/popular";
 import { StatsBand } from "@/components/top/stats-band";
 import "@/components/top/top.css";
-import { allNeta, bySlugs, categories, getNeta, hallOfFameSlugs, netaHref, newSlugs, popularSlugs, thumb, type CategoryKey } from "@/lib/neta";
+import { allNeta, bySlugs, categories, getNeta, hallOfFameSlugs, netaHref, newSlugs, popularSlugs, thumbMd, type CategoryKey } from "@/lib/neta";
 
 export default function Home() {
   const feat = getNeta("tau")!;
@@ -58,7 +58,7 @@ export default function Home() {
             <Reveal className="col-span-2 md:row-span-2">
               <Link href={netaHref(feat.slug)} className="group block">
                 <div className="overflow-hidden bg-white">
-                  <Image src={thumb(feat.slug)} alt={feat.title} width={760} height={428} priority={false} className="aspect-[542/305] w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                  <Image src={thumbMd(feat.slug)} alt={feat.title} width={760} height={428} priority={false} className="aspect-[542/305] w-full object-cover transition-transform duration-500 group-hover:scale-105" />
                 </div>
                 <div className="mt-2.5 flex items-center justify-between">
                   <span className="bg-red px-4 py-1.5 text-xl font-black text-white">今日のネタ</span>

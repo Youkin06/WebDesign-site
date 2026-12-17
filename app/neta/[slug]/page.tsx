@@ -8,7 +8,7 @@ import { Comments } from "@/components/neta/comments";
 import { ShareButtons } from "@/components/neta/share";
 import { Reveal } from "@/components/reveal";
 import { SearchBar } from "@/components/search-bar";
-import { allNeta, categories, getNeta, netaHref, nextNeta, noLabel, thumb } from "@/lib/neta";
+import { allNeta, categories, getNeta, netaHref, nextNeta, noLabel, thumb, thumbSm } from "@/lib/neta";
 
 export function generateStaticParams() {
   return allNeta.map((n) => ({ slug: n.slug }));
@@ -58,7 +58,7 @@ export default async function NetaDetail({ params }: PageProps<"/neta/[slug]">) 
               <ArticleBody blocks={n.body} />
               <ShareButtons slug={n.slug} title={n.title} />
               <Link href={netaHref(next.slug)} className="group flex items-center gap-4 border-[3px] border-ink bg-paper p-3 transition-transform hover:-translate-y-1">
-                <Image src={thumb(next.slug)} alt="" width={264} height={148} className="w-[132px] shrink-0" />
+                <Image src={thumbSm(next.slug)} alt="" width={264} height={148} className="w-[132px] shrink-0" />
                 <span>
                   <span className="block text-xs font-black text-red">次のネタへ ▸</span>
                   <span className="block text-sm font-black group-hover:underline">{next.title}</span>
