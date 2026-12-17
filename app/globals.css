@@ -1,0 +1,100 @@
+@import "tailwindcss";
+
+/* Figma「SFC学費回収サイト」の色とフォント */
+@theme {
+  --color-ink: #1a1a1a;
+  --color-navy: #1e3a6b;
+  --color-navy-deep: #0b1530;
+  --color-charcoal: #2e2e33;
+  --color-meter: #262626;
+  --color-red: #d8261c;
+  --color-flame: #e8452c;
+  --color-pink: #e8455b;
+  --color-yellow: #ffd52e;
+  --color-mustard: #f2d24a;
+  --color-cream: #fffdf6;
+  --color-note: #fff8d6;
+  --color-paper: #eadfdd;
+  --color-stripe: #fbf6ec;
+  --color-line: #cdbdba;
+  --color-muted: #5a5150;
+  --color-subtle: #8c8280;
+  --color-placeholder: #9a908e;
+  --color-footer-text: #c9c2c0;
+  --color-teal: #18a38c;
+  --color-sky: #3e8edb;
+  --color-mint: #cfe8c4;
+
+  --font-sans: var(--font-zen-kaku), "Hiragino Sans", "Noto Sans JP", sans-serif;
+  --font-dela: var(--font-dela-gothic), var(--font-zen-kaku), sans-serif;
+  --font-rock: var(--font-rocknroll), var(--font-zen-kaku), sans-serif;
+  --font-yusei: var(--font-yusei-magic), var(--font-zen-kaku), sans-serif;
+  --font-inter: var(--font-inter), sans-serif;
+
+  --shadow-hard: 6px 6px 0 0 var(--color-ink);
+  --shadow-hard-sm: 4px 4px 0 0 var(--color-ink);
+  --shadow-drop: 0 5px 0 0 var(--color-ink);
+
+  --animate-fade-up: fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-pop-in: pop-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  --animate-wiggle: wiggle 0.6s ease-in-out;
+
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes pop-in {
+    from { opacity: 0; transform: scale(0.85); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  @keyframes wiggle {
+    0%, 100% { transform: rotate(0deg); }
+    25% { transform: rotate(-6deg); }
+    75% { transform: rotate(6deg); }
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-weight: 500;
+  overflow-x: hidden;
+}
+
+/* 白抜きに黒フチの見出し（Figma の「新着ネタ」「学費回収ガチャ」など） */
+.text-outline {
+  color: #fff;
+  -webkit-text-stroke: 6px var(--color-ink);
+  paint-order: stroke fill;
+  text-shadow: 0 4px 0 var(--color-ink);
+}
+
+/* 押したときに沈むボタン */
+.press {
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.press:hover {
+  transform: translateY(-2px);
+}
+.press:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 0 var(--color-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
