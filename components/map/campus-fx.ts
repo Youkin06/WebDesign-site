@@ -10,6 +10,10 @@ export const fogUniforms = {
   fogSunDir: { value: new THREE.Vector3(0, 1, 0) },
   fogSunColor: { value: new THREE.Color() },
   fogHeight: { value: 0.004 },
+  // SFC の外を隠す霧：中心（three.js の x, z）と、濃くなり始める半径・真っ白になる半径
+  fogCenter: { value: new THREE.Vector2(-40, 40) },
+  fogRing: { value: new THREE.Vector2(330, 620) },
+  fogTime: { value: 0 },
 };
 
 export function installFog() {
@@ -23,6 +27,14 @@ export function installFog() {
   uniform vec3 fogSunDir;
   uniform vec3 fogSunColor;
   uniform float fogHeight;
+  uniform vec2 fogCenter;
+  uniform vec2 fogRing;
+  uniform float fogTime;
+  float fogH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float fogN(vec2 p) {
+    vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(fogH(i), fogH(i + vec2(1, 0)), f.x), mix(fogH(i + vec2(0, 1)), fogH(i + vec2(1, 1)), f.x), f.y);
+  }
   #ifdef FOG_EXP2
     uniform float fogDensity;
   #else
@@ -44,6 +56,15 @@ export function installFog() {
   #endif
   float fsun = pow(max(dot(frd, fogSunDir), 0.0), 5.0);
   vec3 fcol = mix(fogColor, fogSunColor, fsun);
+  // SFC の外：中心から離れるほど、ゆっくり流れる雲のような霧で隠す
+  if (fogRing.y > 1.0) {
+    vec2 mp = vFogWorld.xz * 0.007 + vec2(fogTime * 0.012, fogTime * 0.007);
+    float mist = fogN(mp) * 0.55 + fogN(mp * 2.3 + 5.0) * 0.3 + fogN(mp * 5.1 + 9.0) * 0.15;
+    float rd = length(vFogWorld.xz - fogCenter);
+    float ring = smoothstep(fogRing.x, fogRing.y, rd + (mist - 0.5) * 160.0);
+    fogFactor = max(fogFactor, ring);
+    fcol *= 0.88 + mist * 0.3;
+  }
   gl_FragColor.rgb = mix(gl_FragColor.rgb, fcol, clamp(fogFactor, 0.0, 1.0));
 #endif`;
 }
@@ -77,7 +98,13 @@ float fbm(vec2 p) {
 
 export function createSkyMaterial() {
   return new THREE.ShaderMaterial({
-    uniforms: { uSun: { value: new THREE.Vector3(0, 1, 0) }, uNight: { value: 0 }, uTime: { value: 0 } },
+    uniforms: {
+      uSun: { value: new THREE.Vector3(0, 1, 0) },
+      uNight: { value: 0 },
+      uTime: { value: 0 },
+      uFog: { value: new THREE.Color(0.34, 0.24, 0.32) },
+      uFogSun: { value: new THREE.Color(1.5, 0.62, 0.28) },
+    },
     side: THREE.BackSide,
     depthWrite: false,
     fog: false,
@@ -87,7 +114,7 @@ export function createSkyMaterial() {
         vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         gl_Position = p.xyww;
       }`,
-    fragmentShader: `uniform vec3 uSun; uniform float uNight; uniform float uTime; varying vec3 vDir;
+    fragmentShader: `uniform vec3 uSun; uniform float uNight; uniform float uTime; uniform vec3 uFog; uniform vec3 uFogSun; varying vec3 vDir;
       ${NOISE2}
       void main() {
         vec3 d = normalize(vDir);
@@ -123,6 +150,9 @@ export function createSkyMaterial() {
           float st = step(0.9982, h2(sp)) * (0.6 + 0.4 * sin(uTime * 2.0 + h2(sp + 1.0) * 30.0));
           col += vec3(st) * uNight * smoothstep(0.08, 0.4, h) * (1.0 - cov) * 1.6;
         }
+        // 地平線のあたりは、地面を隠している霧と同じ色にしてつなげる
+        vec3 fogC = mix(uFog, uFogSun, pow(sd, 5.0));
+        col = mix(col, fogC, 1.0 - smoothstep(-0.02, 0.1, h));
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -286,7 +316,7 @@ export function createLampMeshes(scene: THREE.Scene, lamps: THREE.Vector3[]) {
   const head = new THREE.BoxGeometry(0.9, 0.18, 0.4);
   head.translate(0.35, 6.5, 0);
   const poleMat = withFog(new THREE.MeshStandardMaterial({ color: 0x3a3d42, metalness: 0.6, roughness: 0.4 }));
-  const headMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.7, 0.4).multiplyScalar(6) });
+  const headMat = withFog(new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.7, 0.4).multiplyScalar(6) }));
   const poles = new THREE.InstancedMesh(pole, poleMat, lamps.length);
   const heads = new THREE.InstancedMesh(head, headMat, lamps.length);
   const m = new THREE.Matrix4();
@@ -325,8 +355,8 @@ export function createTraffic(scene: THREE.Scene, data: CampusData, heightAt: (x
   const body = new RoundedBoxGeometry(1, 1, 1, 2, 0.18);
   const bodyMat = withFog(new THREE.MeshPhysicalMaterial({ roughness: 0.25, metalness: 0.4, clearcoat: 1, clearcoatRoughness: 0.08 }));
   const glassMat = withFog(new THREE.MeshPhysicalMaterial({ color: 0x0b0f14, roughness: 0.05, metalness: 0.9 }));
-  const headMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.95, 0.85).multiplyScalar(8) });
-  const tailMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.05, 0.03).multiplyScalar(6) });
+  const headMat = withFog(new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.95, 0.85).multiplyScalar(8) }));
+  const tailMat = withFog(new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.05, 0.03).multiplyScalar(6) }));
   const lamp = new THREE.BoxGeometry(1, 1, 1);
   const n = routes.length ? count : 0;
   const bodies = new THREE.InstancedMesh(body, bodyMat, n);

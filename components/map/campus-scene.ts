@@ -598,6 +598,9 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
     fogUniforms.fogSunColor.value.lerpColors(fogSunDay, fogSunNight, nv);
     su.uNight.value = nv;
     su.uTime.value = now / 1000;
+    su.uFog.value.copy(fog.color);
+    su.uFogSun.value.copy(fogUniforms.fogSunColor.value);
+    fogUniforms.fogTime.value = now / 1000;
     sky.position.copy(camera.position);
     bloom.strength = THREE.MathUtils.lerp(0.5, 0.4, nv);
     lamps.setLevel(0.3 + 0.4 * nv);
