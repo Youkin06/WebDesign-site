@@ -1,0 +1,77 @@
+/* トップページだけで使う動き */
+@keyframes mosaic-drift {
+  from { transform: translate3d(0, 0, 0) rotate(-8deg); }
+  to { transform: translate3d(-12%, -8%, 0) rotate(-8deg); }
+}
+.hero-mosaic {
+  animation: mosaic-drift 60s linear infinite alternate;
+}
+
+@keyframes card-in {
+  0% { opacity: 0; transform: translateY(40px) rotate(-8deg) scale(0.8); }
+  60% { opacity: 1; transform: translateY(-6px) rotate(3deg) scale(1.02); }
+  100% { opacity: 1; transform: translateY(0) rotate(2deg) scale(1); }
+}
+.hero-card {
+  animation: card-in 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes ring-spin {
+  to { transform: translateX(-50%) rotate(360deg); }
+}
+.hero-ring {
+  animation: ring-spin 40s linear infinite;
+}
+
+@keyframes word-pop {
+  0% { opacity: 0; transform: scale(0.3) rotate(-10deg); }
+  70% { opacity: 1; transform: scale(1.12) rotate(2deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0); }
+}
+.hero-pop {
+  animation: word-pop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation-delay: 0.15s;
+}
+
+@keyframes cta-bounce {
+  0%, 100% { transform: rotate(-3deg) translateY(0); }
+  50% { transform: rotate(-3deg) translateY(-6px); }
+}
+.hero-cta {
+  animation: cta-bounce 1.6s ease-in-out 1.2s infinite;
+}
+.hero-cta:hover {
+  animation-play-state: paused;
+}
+
+@keyframes gacha-shake {
+  0%, 100% { transform: rotate(0); }
+  20% { transform: rotate(-8deg); }
+  40% { transform: rotate(7deg); }
+  60% { transform: rotate(-4deg); }
+  80% { transform: rotate(3deg); }
+}
+.gacha-wobble {
+  animation: gacha-shake 0.9s ease-in-out 2s infinite;
+  animation-iteration-count: infinite;
+  transform-origin: 50% 90%;
+}
+.gacha-wobble {
+  animation-duration: 3s;
+}
+
+@keyframes rainbow-shift {
+  from { background-position: 0% 50%; }
+  to { background-position: 200% 50%; }
+}
+.rainbow-band {
+  background: linear-gradient(90deg, #6fd6c6, #b7e07e, #ffd45a, #ff9f6b, #f26ba7, #9b6bf2, #6fd6c6);
+  background-size: 200% 100%;
+  animation: rainbow-shift 12s linear infinite;
+}
+
+.pattern-bg {
+  background-color: var(--color-paper);
+  background-image: url(/images/pattern.png);
+  background-size: 150px auto;
+}
