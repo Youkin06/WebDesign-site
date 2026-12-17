@@ -19,11 +19,10 @@ export function Hero() {
             <p className="hero-pop absolute top-[6%] left-1/2 w-max -translate-x-1/2 font-dela text-lg text-flame [-webkit-text-stroke:4px_#fff] [paint-order:stroke_fill] md:top-[11%] md:text-4xl">
               SFC生のための学費回収メディア
             </p>
-            {/* 「学費／回収」のロゴ（Codex CLI で作った画像）。後ろのリングは回り続ける */}
+            {/* 「学費／回収」のロゴ（Codex CLI で作った画像）。後ろのリングは回り続ける。光の帯は黒いフチまで明るくしてしまうので付けない */}
             <div className="hero-logo absolute inset-x-0 top-[21%] mx-auto w-[54%] md:top-[19.5%] md:w-[56%]">
               <div className="hero-logo-float relative">
                 <Image src="/images/logo-kv.webp" alt="学費回収" width={892} height={900} priority className="block h-auto w-full" />
-                <span aria-hidden className="hero-logo-shine" />
               </div>
             </div>
             <div className="absolute inset-x-0 bottom-[12%] flex justify-center md:bottom-[9%]">
