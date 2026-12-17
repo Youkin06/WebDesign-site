@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Dela_Gothic_One, Inter, RocknRoll_One, Yusei_Magic, Zen_Kaku_Gothic_New } from "next/font/google";
+import { LoadingScreen } from "@/components/loading-screen";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import "./globals.css";
@@ -61,6 +62,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${zenKaku.variable} ${delaGothic.variable} ${rocknroll.variable} ${yuseiMagic.variable} ${inter.variable} antialiased`}
     >
       <body className="flex min-h-dvh flex-col">
+        <LoadingScreen />
         <SiteHeader />
         <main className="flex-1">{children}</main>
         <SiteFooter />

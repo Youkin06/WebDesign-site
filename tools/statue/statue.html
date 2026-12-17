@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>諭吉像</title>
+<style>html,body{margin:0;background:transparent;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{ "imports": { "three": "/three.module.js", "three/addons/": "/addons/" } }</script>
+</head>
+<body>
+<script type="module">
+// 読み込み画面用の「福沢諭吉像」（デフォルメした銅像）。お札の肖像には似せない
+import * as THREE from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+
+const W = Number(new URLSearchParams(location.search).get("w") || 360);
+const H = Math.round(W * 4 / 3);
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.setSize(W, H);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.95;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+// 金属がちゃんと光るよう、まわりの部屋の映り込みを入れる
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+const camera = new THREE.PerspectiveCamera(30, W / H, 0.1, 100);
+camera.position.set(0, 2.3, 8.9);
+camera.lookAt(0, 1.86, 0);
+
+// 光：上からの空の光、正面斜めの主光、うしろからの縁の光
+scene.add(new THREE.HemisphereLight(0xfff4dc, 0x3a2a1a, 0.6));
+const key = new THREE.DirectionalLight(0xffffff, 2.6); key.position.set(3, 5, 4); scene.add(key);
+const rim = new THREE.DirectionalLight(0xffd88a, 2.2); rim.position.set(-4, 3, -3); scene.add(rim);
+const fill = new THREE.DirectionalLight(0x9fc3ff, 0.6); fill.position.set(-3, 1, 4); scene.add(fill);
+
+const bronze = new THREE.MeshStandardMaterial({ color: 0x6b4019, metalness: 0.9, roughness: 0.42 });
+const bronzeDark = new THREE.MeshStandardMaterial({ color: 0x3d2510, metalness: 0.85, roughness: 0.5 });
+const stone = new THREE.MeshStandardMaterial({ color: 0xa9a397, metalness: 0.05, roughness: 0.85 });
+const stoneDark = new THREE.MeshStandardMaterial({ color: 0x8a8478, metalness: 0.05, roughness: 0.9 });
+const gold = new THREE.MeshStandardMaterial({ color: 0xffc83d, metalness: 1, roughness: 0.25 });
+
+const statue = new THREE.Group();
+scene.add(statue);
+
+// 台座（二段）
+const base1 = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.35, 2.2), stoneDark); base1.position.y = 0.175; statue.add(base1);
+const base2 = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.75, 1.7), stone); base2.position.y = 0.35 + 0.375; statue.add(base2);
+const cap = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.12, 1.85), stoneDark); cap.position.y = 1.16; statue.add(cap);
+// 台座の正面の金のプレート
+const plate = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.32, 0.03), gold); plate.position.set(0, 0.74, 0.86); statue.add(plate);
+
+const fig = new THREE.Group(); fig.position.y = 1.22; statue.add(fig);
+
+// 袴：すそが広がる形。ひだを付ける
+const hakamaPts = [];
+for (let i = 0; i <= 12; i++) { const t = i / 12; hakamaPts.push(new THREE.Vector2(0.52 - 0.2 * Math.pow(t, 0.8), t * 1.15)); }
+const hakamaGeo = new THREE.LatheGeometry(hakamaPts, 96);
+const pos = hakamaGeo.attributes.position;
+for (let i = 0; i < pos.count; i++) {
+  const x = pos.getX(i), z = pos.getZ(i), y = pos.getY(i);
+  const a = Math.atan2(z, x); const r = Math.hypot(x, z);
+  const pleat = 1 + 0.035 * Math.sin(a * 14) * (1 - y / 1.2);
+  pos.setX(i, Math.cos(a) * r * pleat); pos.setZ(i, Math.sin(a) * r * pleat * 0.82);
+}
+hakamaGeo.computeVertexNormals();
+const hakama = new THREE.Mesh(hakamaGeo, bronze); fig.add(hakama);
+// 袴のひも
+const himo = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.035, 12, 48), bronzeDark); himo.rotation.x = Math.PI / 2; himo.scale.set(1, 0.82, 1); himo.position.y = 1.13; fig.add(himo);
+
+// 足（草履の先）
+for (const s of [-1, 1]) {
+  const foot = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, 0.3), bronzeDark); foot.position.set(s * 0.16, 0.04, 0.38); fig.add(foot);
+}
+
+// 上半身（羽織）
+const torsoPts = [new THREE.Vector2(0.34, 0), new THREE.Vector2(0.37, 0.25), new THREE.Vector2(0.36, 0.5), new THREE.Vector2(0.3, 0.68), new THREE.Vector2(0.14, 0.78), new THREE.Vector2(0.1, 0.8)];
+const torso = new THREE.Mesh(new THREE.LatheGeometry(torsoPts, 64), bronze); torso.scale.set(1, 1, 0.78); torso.position.y = 1.1; fig.add(torso);
+// 襟（Vの字）
+for (const s of [-1, 1]) {
+  const eri = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.5, 0.05), bronzeDark);
+  eri.position.set(s * 0.1, 1.6, 0.27); eri.rotation.z = s * 0.45; eri.rotation.x = -0.25; fig.add(eri);
+}
+// 羽織のひも
+const knot = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 12), gold); knot.position.set(0, 1.42, 0.3); fig.add(knot);
+
+// 腕を組む：袖（たもと）と、前で組んだ腕
+for (const s of [-1, 1]) {
+  const sleeve = new THREE.Mesh(new RoundedBoxGeometry(0.28, 0.58, 0.44, 4, 0.1), bronze);
+  sleeve.position.set(s * 0.46, 1.4, 0.02); sleeve.rotation.z = s * 0.12; fig.add(sleeve);
+  const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.17, 24, 16), bronze); shoulder.position.set(s * 0.36, 1.72, 0); shoulder.scale.set(1, 0.8, 0.9); fig.add(shoulder);
+}
+const arms = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.62, 8, 16), bronze);
+arms.rotation.z = Math.PI / 2; arms.position.set(0, 1.4, 0.3); fig.add(arms);
+const arms2 = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.5, 8, 16), bronzeDark);
+arms2.rotation.z = Math.PI / 2 + 0.12; arms2.position.set(0.02, 1.32, 0.34); fig.add(arms2);
+
+// 首と頭
+const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.16, 24), bronze); neck.position.y = 1.93; fig.add(neck);
+const head = new THREE.Mesh(new THREE.SphereGeometry(0.27, 48, 32), bronze); head.scale.set(0.92, 1.06, 0.98); head.position.y = 2.2; fig.add(head);
+// 髪（七三分けの、後ろになでつけた髪）
+const hair = new THREE.Mesh(new THREE.SphereGeometry(0.285, 48, 24, 0, Math.PI * 2, 0, Math.PI * 0.55), bronzeDark);
+hair.scale.set(0.94, 1.02, 1.04); hair.position.set(0, 2.24, -0.02); hair.rotation.x = -0.25; fig.add(hair);
+// 耳・鼻・まゆ（小さく）
+for (const s of [-1, 1]) {
+  const ear = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 10), bronze); ear.scale.set(0.5, 1, 0.8); ear.position.set(s * 0.25, 2.18, 0); fig.add(ear);
+  const brow = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.018, 0.02), bronzeDark); brow.position.set(s * 0.085, 2.29, 0.245); brow.rotation.z = s * -0.12; fig.add(brow);
+  const eye = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 8), bronzeDark); eye.position.set(s * 0.085, 2.23, 0.25); fig.add(eye);
+}
+const nose = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.08, 12), bronze); nose.rotation.x = Math.PI / 2; nose.position.set(0, 2.17, 0.28); fig.add(nose);
+const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.012, 0.02), bronzeDark); mouth.position.set(0, 2.08, 0.25); fig.add(mouth);
+
+// 手に持った金の¥コイン（右手側に少しのぞかせる）
+const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.03, 40), gold); coin.rotation.x = Math.PI / 2; coin.rotation.z = 0.3; coin.position.set(0.38, 1.36, 0.36); fig.add(coin);
+
+window.setAngle = (rad) => { statue.rotation.y = rad; renderer.render(scene, camera); };
+window.setAngle(0);
+window.ready = true;
+</script>
+</body>
+</html>
