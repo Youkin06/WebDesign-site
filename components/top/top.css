@@ -28,6 +28,12 @@
   to { transform: rotate(360deg); }
 }
 .hero-ring {
+  filter: drop-shadow(5px 6px 0 rgba(26, 26, 26, 0.85));
+}
+/* 硬貨のフチ：ギザギザと刻印だけを回す */
+.coin-rim-spin {
+  transform-box: view-box;
+  transform-origin: 200px 200px;
   animation: ring-spin 40s linear infinite;
 }
 
