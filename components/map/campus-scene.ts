@@ -19,7 +19,6 @@ import {
   paintRoadMask,
   placeLamps,
   wetGround,
-  withFog,
 } from "@/components/map/campus-fx";
 import { createGrass, createTrees, type TreeRow } from "@/components/map/campus-vegetation";
 
