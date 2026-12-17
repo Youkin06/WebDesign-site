@@ -17,8 +17,8 @@ type Env = {
 // 近くは枝と葉まで作り込んだ木、少し遠くは枝を減らした木、遠くは形だけの軽い木にする
 export function createTrees(rows: TreeRow[], env: Env) {
   const { scene, heightAt, time, small } = env;
-  const near = small ? 70 : 150;
-  const mid = small ? 210 : 420;
+  const near = small ? 55 : 110;
+  const mid = small ? 160 : 320;
 
   const kinds = [
     { presets: ["Oak Medium", "Ash Medium"], conifer: false },
@@ -167,7 +167,8 @@ export function createTrees(rows: TreeRow[], env: Env) {
 
   const last = new THREE.Vector3(Infinity, 0, 0);
   const update = (cam: THREE.Vector3, force = false) => {
-    if (!force && cam.distanceToSquared(last) < 16) return;
+    // 木の作り分けを変えたら true を返す（影を描き直すため）。少し動いたくらいでは変えない
+    if (!force && cam.distanceToSquared(last) < 100) return false;
     last.copy(cam);
     for (const v of variants) {
       let a = 0;
@@ -207,6 +208,7 @@ export function createTrees(rows: TreeRow[], env: Env) {
         if (im.instanceColor) im.instanceColor.needsUpdate = true;
       }
     }
+    return true;
   };
 
   return {
@@ -228,7 +230,7 @@ export function createGrass(mask: HTMLImageElement, photo: (x: number, y: number
   ctx.drawImage(mask, 0, 0, M, M);
   const px = ctx.getImageData(0, 0, M, M).data;
   const cell = (half * 2) / M;
-  const perM2 = small ? 3 : 12;
+  const perM2 = small ? 2 : 6;
 
   const pos: number[] = [];
   const par: number[] = [];
