@@ -104,7 +104,7 @@ export function LoadingScreen() {
           <img src={BILL} alt="" />
         </div>
       ))}
-      <div className="relative flex flex-col items-center gap-4">
+      <div className="relative z-10 flex flex-col items-center gap-4">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={BILL} alt="" className="loading-bill" />
         <p className="font-rock text-lg">
