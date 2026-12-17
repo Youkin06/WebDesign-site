@@ -1,5 +1,6 @@
 import { Tree } from "@dgreenheck/ez-tree";
 import * as THREE from "three";
+import { addFogUniforms } from "@/components/map/campus-fx";
 
 // public/models/sfc-trees.json の形（tools/plateau/build-vegetation.py が作る）
 // [x（東, m）, y（北, m）, 樹冠の半径（m）, 種類（0=広葉樹、1=針葉樹）, 写真の色]
@@ -39,6 +40,7 @@ export function createTrees(rows: TreeRow[], env: Env) {
     const mat = new THREE.MeshStandardMaterial({ map, alphaTest, side: THREE.DoubleSide, roughness: 0.7, metalness: 0 });
     mat.onBeforeCompile = (s) => {
       s.uniforms.uTime = time;
+      addFogUniforms(s);
       s.vertexShader = s.vertexShader
         .replace("#include <common>", "#include <common>\nuniform float uTime;")
         .replace("#include <begin_vertex>", SWAY);
@@ -84,6 +86,7 @@ export function createTrees(rows: TreeRow[], env: Env) {
       const barkMat = new THREE.MeshStandardMaterial({ map: bark.map, normalMap: bark.normalMap, roughnessMap: bark.roughnessMap, color: bark.color, roughness: 1 });
       barkMat.onBeforeCompile = (s) => {
         s.uniforms.uTime = time;
+      addFogUniforms(s);
         s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nuniform float uTime;").replace("#include <begin_vertex>", SWAY);
       };
       disposables.push(barkMat);
@@ -112,6 +115,7 @@ export function createTrees(rows: TreeRow[], env: Env) {
       if (kind.conifer) proxyGeo.translate(0, 0.5, 0);
       const proxyMat = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0 });
       proxyMat.onBeforeCompile = (s) => {
+        addFogUniforms(s);
         s.vertexShader = s.vertexShader
           .replace("#include <common>", "#include <common>\nvarying vec3 vLeafPos;")
           .replace("#include <begin_vertex>", "#include <begin_vertex>\nvLeafPos = (modelMatrix * instanceMatrix * vec4(position, 1.0)).xyz;");
@@ -285,6 +289,7 @@ export function createGrass(mask: HTMLImageElement, photo: (x: number, y: number
   const mat = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.85, metalness: 0 });
   mat.onBeforeCompile = (s) => {
     s.uniforms.uTime = time;
+      addFogUniforms(s);
     s.uniforms.uFade = { value: new THREE.Vector2(small ? 40 : 70, small ? 90 : 170) };
     s.vertexShader = s.vertexShader
       .replace(

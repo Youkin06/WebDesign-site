@@ -197,7 +197,7 @@ export function Campus3D({ selected, onSelect, spots, fallbackSvg, control }: Pr
           aria-pressed={night}
           className="press min-h-11 border-2 border-ink bg-white px-3 text-[13px] font-black shadow-[0_3px_0_0_#1a1a1a]"
         >
-          {night ? "☀ 昼にする" : "☾ 夜にする"}
+          {night ? "☀ 夕方にする" : "☾ 夜にする"}
         </button>
         <button
           type="button"

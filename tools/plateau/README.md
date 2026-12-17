@@ -6,11 +6,12 @@
 |---|---|---|---|
 | `sfc-campus.json` | 建物の形と高さ、地形の高さ、道・池・緑地の形、建物名 | 国土交通省 [PLATEAU 藤沢市 2025年度](https://www.geospatial.jp/ckan/dataset/plateau-14205-fujisawa-shi-2025)（建物 LOD1・道路・地形）、[OpenStreetMap](https://www.openstreetmap.org/copyright)（道・池・緑地・建物名） | PLATEAU：出典を書けば加工・商用も可（PLATEAU サイトポリシー）。OSM：ODbL。「© OpenStreetMap contributors」を表示する |
 | `sfc-ground.jpg`、`sfc-ground-wide.jpg` | 地面に貼る航空写真（中心から 400m 四方、1800m 四方） | 国土地理院 [地理院タイル（全国最新写真・シームレス）](https://maps.gsi.go.jp/development/ichiran.html) | 国土地理院コンテンツ利用規約。出典（国土地理院）を表示する |
-| `sky.hdr` | 映り込みと環境光に使う空の写真（HDRI） | Poly Haven「Kloofendal 48d Partly Cloudy (Pure Sky)」 | CC0 |
 | `concrete.jpg` | 建物の壁のコンクリートの模様（512px に縮小） | Poly Haven「Concrete Wall 008」 | CC0 |
 | `leafy-grass.jpg`、`forest-leaves.jpg` | 近くで見たときに地面に重ねる芝生・落ち葉の模様 | Poly Haven「Leafy Grass」「Forest Leaves 02」 | CC0 |
 | `sfc-trees.json`、`sfc-grass.png` | 航空写真から読み取った木の位置・大きさ・色と、芝生の場所 | `sfc-ground.jpg` と `sfc-campus.json` から `build-vegetation.py` で作る | 元の素材と同じ |
 | `water-normals.jpg` | 池のさざ波 | three.js の examples/textures/waternormals.jpg | MIT（Copyright © 2010-2025 three.js authors） |
+
+空と雲、濡れた道（アスファルト・歩道・白線・水たまり）、霞は、画像を使わずシェーダーで描いている（`campus-fx.ts`）。
 
 木は npm の `@dgreenheck/ez-tree`（MIT）で、ブラウザの中で作っている。草はシェーダーで 1 本ずつ描いている。
 

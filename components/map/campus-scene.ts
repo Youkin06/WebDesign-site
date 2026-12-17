@@ -1,7 +1,5 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
-import { Sky } from "three/examples/jsm/objects/Sky.js";
 import { Water } from "three/examples/jsm/objects/Water.js";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { GTAOPass } from "three/examples/jsm/postprocessing/GTAOPass.js";
@@ -10,6 +8,19 @@ import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import {
+  MAX_LIGHTS,
+  addFogUniforms,
+  createLampMeshes,
+  createSkyMaterial,
+  createTraffic,
+  fogUniforms,
+  installFog,
+  paintRoadMask,
+  placeLamps,
+  wetGround,
+  withFog,
+} from "@/components/map/campus-fx";
 import { createGrass, createTrees, type TreeRow } from "@/components/map/campus-vegetation";
 
 // public/models/sfc-campus.json の形（tools/plateau/build-sfc-model.py が作る）
@@ -37,11 +48,12 @@ type Options = {
 const WIDE = 1800; // 周りの航空写真（sfc-ground-wide.jpg）の範囲。中心から東西南北に何 m か
 // 高低差が分かるように、高さを 1.7 倍にする（建物の高さはそのまま）
 const EXAG = 1.7;
-// 太陽は南南東、高さ 30 度（航空写真の影の向きに合わせ、少し低くして影を長くする）
-const SUN_DAY = new THREE.Vector3(0.25, 0.5, 0.83).normalize();
-const SUN_NIGHT = new THREE.Vector3(0.27, -0.08, 0.96).normalize();
+// 夕方：西南西に沈みかけた太陽（影が長く伸びる）。夜：月の光
+const SUN_DAY = new THREE.Vector3(-0.84, 0.3, 0.45).normalize();
+const SUN_NIGHT = new THREE.Vector3(0.35, 0.55, -0.6).normalize();
 
 export async function createCampusScene(container: HTMLElement, opts: Options) {
+  installFog();
   const { data, reducedMotion } = opts;
   const small = container.clientWidth < 640;
   const T = data.terrain;
@@ -62,12 +74,11 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
 
   // ---- 素材を読む ----
   const texLoader = new THREE.TextureLoader();
-  const [aerial, wide, concrete, waterNormals, hdr, grassTex, leafTex, grassMask, treeData] = await Promise.all([
+  const [aerial, wide, concrete, waterNormals, grassTex, leafTex, grassMask, treeData] = await Promise.all([
     texLoader.loadAsync("/models/sfc-ground.jpg"),
     texLoader.loadAsync("/models/sfc-ground-wide.jpg"),
     texLoader.loadAsync("/models/concrete.jpg"),
     texLoader.loadAsync("/models/water-normals.jpg"),
-    new HDRLoader().loadAsync("/models/sky.hdr"),
     texLoader.loadAsync("/models/leafy-grass.jpg"),
     texLoader.loadAsync("/models/forest-leaves.jpg"),
     new THREE.ImageLoader().loadAsync("/models/sfc-grass.png"),
@@ -105,28 +116,29 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
   for (const t of [aerial, wide, concrete, grassTex, leafTex]) t.anisotropy = maxAniso;
 
   const scene = new THREE.Scene();
-  // 映り込みと環境光は実写の空（HDRI）から取る
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  hdr.mapping = THREE.EquirectangularReflectionMapping;
-  const env = pmrem.fromEquirectangular(hdr).texture;
-  hdr.dispose();
-  scene.environment = env;
-  scene.environmentIntensity = 0.6;
-  const fog = new THREE.Fog(0xc6d3df, 900, 2100);
-  scene.fog = fog;
-
-  // 空（大気の散乱で色が決まる空）
-  const sky = new Sky();
-  sky.scale.setScalar(20000);
-  const su = sky.material.uniforms;
-  su.turbidity.value = 4;
-  su.rayleigh.value = 1.4;
-  su.mieCoefficient.value = 0.004;
-  su.mieDirectionalG.value = 0.82;
+  // 空：夕焼けと雲をシェーダーで描く。映り込みと環境光も、この空から作る（夕方用と夜用）
+  const skyMat = createSkyMaterial();
+  const su = skyMat.uniforms;
+  su.uSun.value.copy(SUN_DAY);
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(1000, 48, 24), skyMat);
+  sky.frustumCulled = false;
   scene.add(sky);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envScene = new THREE.Scene();
+  envScene.add(new THREE.Mesh(new THREE.SphereGeometry(100, 48, 24), skyMat));
+  const env = pmrem.fromScene(envScene, 0.02, 1, 1000).texture;
+  su.uNight.value = 1;
+  const envNight = pmrem.fromScene(envScene, 0.02, 1, 1000).texture;
+  su.uNight.value = 0;
+  scene.environment = env;
+  scene.environmentIntensity = 0.8;
+  // 谷にたまる霞
+  const fog = new THREE.FogExp2(0x8a6f8c, 0.00045);
+  scene.fog = fog;
+  fogUniforms.fogSunDir.value.copy(SUN_DAY);
 
   const camera = new THREE.PerspectiveCamera(34, container.clientWidth / container.clientHeight, 3, 30000);
-  const home = { pos: new THREE.Vector3(250, 400, 460), target: new THREE.Vector3(-50, 20, 30) };
+  const home = { pos: new THREE.Vector3(430, 175, 230), target: new THREE.Vector3(-70, 25, -20) };
   camera.position.copy(home.pos);
 
   const controls = new OrbitControls(camera, renderer.domElement);
@@ -142,9 +154,9 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
   controls.autoRotateSpeed = 0.3;
 
   // ---- 光 ----
-  const hemi = new THREE.HemisphereLight(0xdfeaff, 0x4d5a3a, 0.25);
+  const hemi = new THREE.HemisphereLight(0x8f86c4, 0x4a3528, 0.35);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xffe4c4, 2.7);
+  const sun = new THREE.DirectionalLight(0xff9a55, 3.4);
   sun.castShadow = true;
   sun.shadow.mapSize.setScalar(small ? 2048 : 4096);
   const sc = sun.shadow.camera;
@@ -160,7 +172,6 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
   const sunDir = SUN_DAY.clone();
   const placeSun = () => {
     sun.position.copy(sunDir).multiplyScalar(1200);
-    su.sunPosition.value.copy(sunDir);
   };
   placeSun();
 
@@ -179,7 +190,12 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
   const grassMaskTex = new THREE.Texture(grassMask);
   grassMaskTex.needsUpdate = true;
   // 近くで見たときに写真がぼやけないよう、芝生と落ち葉の写真の模様を重ねる
+  const roadTex = paintRoadMask(data, small ? 2048 : 4096);
+  const lights = Array.from({ length: MAX_LIGHTS }, () => new THREE.Vector4());
+  const lightCount = { value: 0 };
+  const wet = { value: 1 };
   groundMat.onBeforeCompile = (s) => {
+    addFogUniforms(s);
     s.uniforms.uGrass = { value: grassTex };
     s.uniforms.uLeaf = { value: leafTex };
     s.uniforms.uMask = { value: grassMaskTex };
@@ -200,8 +216,10 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
         // 写真の色はそのままに、模様（明暗）だけを重ねる。芝生のところは少し緑を足す
         vec3 tinted = diffuseColor.rgb * (dlum / 0.28);
         tinted = mix(tinted, tinted * det / max(dlum, 0.05) * 0.9, 0.25 * gm);
-        diffuseColor.rgb = mix(diffuseColor.rgb, tinted, near * 0.7);`,
+        diffuseColor.rgb = mix(diffuseColor.rgb, tinted, near * 0.7 * (1.0 - max(roadMask, rm.g)));`,
       );
+    // 道は写真をやめて、濡れたアスファルト・歩道・白線・水たまりを描く
+    wetGround(s, { roads: roadTex, lights, lightCount, wet, night });
   };
   const terrain = new THREE.Mesh(terrainGeo, groundMat);
   terrain.receiveShadow = true;
@@ -213,9 +231,28 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
     edgeMin = Math.min(edgeMin, heightAt(-half + k * T.step, -half), heightAt(-half + k * T.step, half), heightAt(-half, -half + k * T.step), heightAt(half, -half + k * T.step));
   }
   const outerY = edgeMin - 1.5;
+  // 周りの写真の外は、地平線まで同じ色の地面を続けて霞に溶かす
   const wideMat = new THREE.MeshStandardMaterial({ map: wide, roughness: 0.95 });
-  const outerGeo = new THREE.PlaneGeometry(WIDE * 2, WIDE * 2, 1, 1);
+  wideMat.onBeforeCompile = (s) => {
+    addFogUniforms(s);
+    s.uniforms.uWide = { value: WIDE };
+    s.vertexShader = s.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec2 vWXZ;")
+      .replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvWXZ = (modelMatrix * vec4(transformed, 1.0)).xz;");
+    s.fragmentShader = s.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying vec2 vWXZ;\nuniform float uWide;")
+      .replace(
+        "#include <map_fragment>",
+        `#include <map_fragment>
+        float edge = smoothstep(uWide * 0.8, uWide, max(abs(vWXZ.x), abs(vWXZ.y)));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.15, 0.11), edge);`,
+      );
+  };
+  const outerGeo = new THREE.PlaneGeometry(WIDE * 12, WIDE * 12, 1, 1);
   outerGeo.rotateX(-Math.PI / 2);
+  // 真ん中の WIDE*2 四方に写真が来るように UV をそろえる
+  const ouv = outerGeo.attributes.uv;
+  for (let i = 0; i < ouv.count; i++) ouv.setXY(i, ouv.getX(i) * 6 - 2.5, ouv.getY(i) * 6 - 2.5);
   const outer = new THREE.Mesh(outerGeo, wideMat);
   outer.position.y = outerY;
   outer.receiveShadow = true;
@@ -239,7 +276,7 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
       textureHeight: small ? 512 : 1024,
       waterNormals,
       sunDirection: sunDir,
-      sunColor: 0xfff1dc,
+      sunColor: 0xff9a55,
       waterColor: 0x1d3b33,
       distortionScale: 2.2,
       fog: true,
@@ -248,6 +285,7 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
     water.position.y = level;
     water.material.uniforms.size.value = 6;
     scene.add(water);
+    Object.assign(water.material.uniforms, fogUniforms);
     waters.push(water);
   });
 
@@ -264,6 +302,7 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
     const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0 });
     mat.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, shared);
+      addFogUniforms(s);
       s.vertexShader = s.vertexShader
         .replace("#include <common>", "#include <common>\nvarying vec3 vWPos;\nvarying vec3 vWNormal;")
         .replace(
@@ -300,7 +339,7 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
             float col = smoothstep(0.28, 0.34, fx) * (1.0 - smoothstep(2.9, 2.96, fx));
             winMask = band * col;
             float cell = hash(vec2(floor(along / 3.2), lvl) + floor(vWPos.xz * 0.01));
-            winLit = step(0.62, cell);
+            winLit = step(0.72, cell);
             // ガラスの奥の暗さ。少しだけ部屋ごとに色を変える
             vec3 glass = mix(vec3(0.05, 0.07, 0.08), vec3(0.09, 0.11, 0.12), cell);
             diffuseColor.rgb = mix(diffuseColor.rgb, glass, winMask);
@@ -315,7 +354,7 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
         .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.9, winMask);")
         .replace(
           "#include <emissivemap_fragment>",
-          "#include <emissivemap_fragment>\ntotalEmissiveRadiance += winMask * winLit * uNight * vec3(1.0, 0.72, 0.42) * 1.6;",
+          "#include <emissivemap_fragment>\ntotalEmissiveRadiance += winMask * winLit * (0.3 + 0.7 * uNight) * vec3(1.0, 0.68, 0.38) * 1.5;",
         );
     };
     return mat;
@@ -406,6 +445,12 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
   const trees = createTrees(treeData.trees, vegEnv);
   const grass = createGrass(grassMask, photoAt, half, vegEnv);
 
+  // ---- 街灯と車 ----
+  const lampPos = placeLamps(data, heightAt, small ? 30 : 56);
+  lampPos.forEach((p, i) => lights[i].set(p.x + 0.35, p.y + 6.4, p.z, 1));
+  const lamps = createLampMeshes(scene, lampPos);
+  const traffic = createTraffic(scene, data, heightAt, small ? 8 : 20);
+
   // ---- 選んだ建物の足元の光る輪 ----
   const beaconMat = new THREE.MeshBasicMaterial({
     color: 0xffd52e,
@@ -435,7 +480,7 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
     composer.addPass(gtao);
   }
   // 水面や窓のきらめきだけが少しにじむように
-  const bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.18, 0.4, 0.92);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.55, 0.5, 0.9);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
   // 映像っぽい色にする：コントラスト、暗部は青く明部は暖かく、周辺を少し暗く、細かい粒子
@@ -445,11 +490,13 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
     fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime; uniform float uNight; varying vec2 vUv;
       float rnd(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       void main() {
-        vec3 c = texture2D(tDiffuse, vUv).rgb;
-        c = mix(c, c * c * (3.0 - 2.0 * c), 0.22);
+        // 画面の端ほど色が少しずれる（レンズの色収差）
+        vec2 ca = (vUv - 0.5) * 0.0022;
+        vec3 c = vec3(texture2D(tDiffuse, vUv + ca).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv - ca).b);
+        c = mix(c, c * c * (3.0 - 2.0 * c), 0.4);
         float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
         c += mix(vec3(-0.015, 0.004, 0.03), vec3(-0.02, -0.005, 0.04), uNight) * (1.0 - l) + vec3(0.035, 0.016, -0.022) * l * (1.0 - uNight);
-        c = mix(vec3(l), c, 1.1);
+        c = mix(vec3(l), c, 1.22);
         vec2 q = vUv - 0.5;
         c *= 1.0 - dot(q, q) * 0.6;
         c += (rnd(vUv * 1000.0 + fract(uTime)) - 0.5) * 0.022;
@@ -519,8 +566,10 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
 
   const v = new THREE.Vector3();
   const box = new THREE.Box3();
-  const fogDay = new THREE.Color(0xc6d3df);
-  const fogNight = new THREE.Color(0x0b1220);
+  const fogDay = new THREE.Color(0.34, 0.24, 0.32);
+  const fogNight = new THREE.Color(0.02, 0.025, 0.05);
+  const fogSunDay = new THREE.Color(1.5, 0.62, 0.28);
+  const fogSunNight = new THREE.Color(0.03, 0.035, 0.06);
   const frame = () => {
     const dt = Math.min(clock.getDelta(), 0.05);
     const now = performance.now() - start;
@@ -552,18 +601,25 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
     const nv = night.value;
     sunDir.lerpVectors(SUN_DAY, SUN_NIGHT, nv).normalize();
     placeSun();
-    sun.intensity = THREE.MathUtils.lerp(2.3, 0.25, nv);
-    sun.color.setRGB(...lerp3([1, 0.95, 0.87], [0.55, 0.65, 1], nv));
-    hemi.intensity = THREE.MathUtils.lerp(0.25, 0.08, nv);
-    scene.environmentIntensity = THREE.MathUtils.lerp(0.6, 0.04, nv);
-    renderer.toneMappingExposure = THREE.MathUtils.lerp(0.9, 1.1, nv);
+    sun.intensity = THREE.MathUtils.lerp(5.2, 0.35, nv);
+    sun.color.setRGB(...lerp3([1, 0.6, 0.33], [0.5, 0.6, 1], nv));
+    hemi.intensity = THREE.MathUtils.lerp(0.35, 0.1, nv);
+    scene.environment = nv > 0.5 ? envNight : env;
+    scene.environmentIntensity = THREE.MathUtils.lerp(0.7, 0.45, nv);
+    renderer.toneMappingExposure = THREE.MathUtils.lerp(1.0, 1.15, nv);
     fog.color.lerpColors(fogDay, fogNight, nv);
-    bloom.strength = THREE.MathUtils.lerp(0.18, 0.8, nv);
+    fogUniforms.fogSunColor.value.lerpColors(fogSunDay, fogSunNight, nv);
+    su.uNight.value = nv;
+    su.uTime.value = now / 1000;
+    sky.position.copy(camera.position);
+    bloom.strength = THREE.MathUtils.lerp(0.55, 0.7, nv);
+    lamps.setLevel(0.35 + 0.65 * nv);
+    lightCount.value = traffic.update(dt, lights, lampPos.length);
     for (const w of waters) {
       const u = w.material.uniforms;
       u.time.value = now / 1600;
       u.sunDirection.value.copy(sunDir);
-      u.sunColor.value.setRGB(...lerp3([1, 0.95, 0.87], [0.25, 0.3, 0.45], nv));
+      u.sunColor.value.setRGB(...lerp3([1, 0.55, 0.28], [0.25, 0.3, 0.45], nv));
     }
 
     // 押せる建物：選んだもの・指したものをほんのり光らせる
@@ -700,7 +756,9 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
         const mats = Array.isArray(mesh.material) ? mesh.material : mesh.material ? [mesh.material] : [];
         mats.forEach((mt) => mt.dispose());
       });
-      for (const t of [aerial, wide, concrete, waterNormals, env, grassTex, leafTex, grassMaskTex]) t.dispose();
+      for (const t of [aerial, wide, concrete, waterNormals, env, envNight, grassTex, leafTex, grassMaskTex, roadTex]) t.dispose();
+      lamps.dispose();
+      traffic.dispose();
       trees.dispose();
       grass.dispose();
       pmrem.dispose();
