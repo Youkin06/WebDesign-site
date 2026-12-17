@@ -409,14 +409,15 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
     scene.add(mesh);
     buildingMeshes.push(mesh);
     if (picked) pickMeshes.set(picked, mesh);
-    grow.push({ obj: mesh, delay: Math.hypot(cx + 40, cy + 40) * 3 });
+    // 読み込んだとき、外側の建物から内側へ順に立ち上がる
+    grow.push({ obj: mesh, delay: Math.max(0, 620 - Math.hypot(cx + 40, cy + 40)) * 3.2 });
   }
   if (outsideGeos.length) {
     const merged = mergeGeometries(outsideGeos);
     const town = new THREE.Mesh(merged, outsideMat);
     town.castShadow = town.receiveShadow = true;
     scene.add(town);
-    grow.push({ obj: town, delay: 900 });
+    grow.push({ obj: town, delay: 0 });
     outsideGeos.forEach((x) => x.dispose());
   }
 
@@ -471,9 +472,9 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
   composer.addPass(new OutputPass());
   // 映像っぽい色にする：コントラスト、暗部は青く明部は暖かく、周辺を少し暗く、細かい粒子
   const grade = new ShaderPass({
-    uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uNight: night },
+    uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uNight: night, uGrain: { value: 1 } },
     vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-    fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime; uniform float uNight; varying vec2 vUv;
+    fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime; uniform float uNight; uniform float uGrain; varying vec2 vUv;
       float rnd(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       void main() {
         // 画面の端ほど色が少しずれる（レンズの色収差）
@@ -485,7 +486,7 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
         c = mix(vec3(l), c, 1.22);
         vec2 q = vUv - 0.5;
         c *= 1.0 - dot(q, q) * 0.6;
-        c += (rnd(vUv * 1000.0 + fract(uTime)) - 0.5) * 0.022;
+        c += (rnd(vUv * 1000.0 + fract(uTime)) - 0.5) * 0.022 * uGrain;
         gl_FragColor = vec4(c, 1.0);
       }`,
   });
@@ -557,9 +558,11 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
   const fogSunDay = new THREE.Color(1.5, 0.62, 0.28);
   const fogSunNight = new THREE.Color(0.03, 0.035, 0.06);
   let shadowNv = -1;
+  // 撮影用（トップのループ動画を作るとき）：時間を止め、カメラを決めた位置に置いて描く
+  let fixedNow: number | null = null;
   const frame = () => {
-    const dt = Math.min(clock.getDelta(), 0.05);
-    const now = performance.now() - start;
+    const dt = fixedNow === null ? Math.min(clock.getDelta(), 0.05) : 0;
+    const now = fixedNow ?? performance.now() - start;
 
     if (fly) {
       fly.t = Math.min(1, fly.t + (dt * 1000) / fly.dur);
@@ -707,6 +710,34 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
   };
 
   return {
+    // 撮影用：時間を止め、画面の細かい粒子を消し、解像度を上げる
+    captureBegin(pixelRatio: number) {
+      pause();
+      fixedNow = 60000;
+      fly = null;
+      controls.autoRotate = false;
+      controls.enabled = false;
+      grade.uniforms.uGrain.value = 0;
+      selected = null;
+      hovered = null;
+      beacon.visible = false;
+      renderer.setPixelRatio(pixelRatio);
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      renderer.setSize(w, h);
+      composer.setPixelRatio(pixelRatio);
+      composer.setSize(w, h);
+    },
+    // 撮影用：(cx, cz) を中心に、角度 a・半径 r・高さ h の位置から見て 1 コマ描き、PNG で返す
+    captureFrame(a: number, r: number, h: number, cx: number, cy: number, cz: number) {
+      camera.position.set(cx + Math.cos(a) * r, cy + h, cz + Math.sin(a) * r);
+      controls.target.set(cx, cy, cz);
+      camera.lookAt(controls.target);
+      renderer.shadowMap.needsUpdate = true;
+      trees.update(camera.position, true);
+      frame();
+      return renderer.domElement.toDataURL("image/png");
+    },
     setLabels(next: SceneLabel[]) {
       labels = next;
     },

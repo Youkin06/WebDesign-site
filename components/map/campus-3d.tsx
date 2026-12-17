@@ -62,6 +62,8 @@ export function Campus3D({ selected, onSelect, fallbackSvg, control }: Props) {
           return;
         }
         sceneRef.current = scene;
+        // トップのループ動画を撮るときだけ（?capture を付けて開く）、撮影用の操作を出す
+        if (new URLSearchParams(location.search).has("capture")) Object.assign(window, { campusCapture: scene });
         setState("ready");
       } catch {
         if (!disposed) setState("fallback");
