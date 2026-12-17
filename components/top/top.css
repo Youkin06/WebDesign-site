@@ -102,12 +102,20 @@
   pointer-events: none;
 }
 
-@keyframes coin-flip {
-  0%, 70% { transform: rotateY(0deg); }
-  100% { transform: rotateY(360deg); }
+@keyframes bill-flutter {
+  0%, 100% { transform: rotate(-6deg) translateY(0); }
+  25% { transform: rotate(-2deg) translateY(-6px) skewX(-3deg); }
+  50% { transform: rotate(-8deg) translateY(-2px); }
+  75% { transform: rotate(-4deg) translateY(-8px) skewX(3deg); }
 }
-.hero-coin {
-  animation: coin-flip 3.2s ease-in-out 1.4s infinite;
+@keyframes bill-in {
+  0% { opacity: 0; transform: translateY(-60px) rotate(20deg) scale(0.6); }
+  100% { opacity: 1; transform: translateY(0) rotate(-6deg) scale(1); }
+}
+/* 一万円札が上から落ちてきて、ひらひら揺れる */
+.hero-bill {
+  filter: drop-shadow(4px 5px 0 rgba(26, 26, 26, 0.35));
+  animation: bill-in 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) 1.2s both, bill-flutter 3.2s ease-in-out 1.9s infinite;
 }
 
 /* 中央のロゴ：ぐるっと回って弾んで出てきて、そのあとはふわふわ浮く。 */
