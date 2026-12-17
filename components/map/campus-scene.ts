@@ -1,4 +1,3 @@
-import { Tree } from "@dgreenheck/ez-tree";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
@@ -8,8 +7,10 @@ import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer
 import { GTAOPass } from "three/examples/jsm/postprocessing/GTAOPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
+import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { createGrass, createTrees, type TreeRow } from "@/components/map/campus-vegetation";
 
 // public/models/sfc-campus.json の形（tools/plateau/build-sfc-model.py が作る）
 // 座標は地図の中心からのメートル。x が東、y が北。three.js では x が東、z が南、y が上
@@ -34,8 +35,10 @@ type Options = {
 };
 
 const WIDE = 1800; // 周りの航空写真（sfc-ground-wide.jpg）の範囲。中心から東西南北に何 m か
-// 太陽は南南東、高さ 38 度（航空写真の影の向きに合わせる）
-const SUN_DAY = new THREE.Vector3(0.27, 0.616, 0.74).normalize();
+// 高低差が分かるように、高さを 1.7 倍にする（建物の高さはそのまま）
+const EXAG = 1.7;
+// 太陽は南南東、高さ 30 度（航空写真の影の向きに合わせ、少し低くして影を長くする）
+const SUN_DAY = new THREE.Vector3(0.25, 0.5, 0.83).normalize();
 const SUN_NIGHT = new THREE.Vector3(0.27, -0.08, 0.96).normalize();
 
 export async function createCampusScene(container: HTMLElement, opts: Options) {
@@ -43,18 +46,35 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
   const small = container.clientWidth < 640;
   const T = data.terrain;
   const half = data.half;
+  // 池の中の地形を、水面（池の中の高さの中央値）より少し下まで掘る。水面の高さは pondLevel に入れておく
+  const pondLevel = data.areas.water.map((p) => {
+    const cells: number[] = [];
+    for (let j = 0; j < T.size; j++) {
+      for (let i = 0; i < T.size; i++) {
+        if (pointIn(i * T.step - half, j * T.step - half, p)) cells.push(j * T.size + i);
+      }
+    }
+    const hs = cells.map((k) => T.data[k]).sort((a, b) => a - b);
+    const mid = hs.length ? hs[Math.floor(hs.length / 2)] : 0;
+    for (const k of cells) T.data[k] = Math.min(T.data[k], mid - 8);
+    return (mid / 10) * EXAG;
+  });
 
   // ---- 素材を読む ----
   const texLoader = new THREE.TextureLoader();
-  const [aerial, wide, concrete, waterNormals, hdr] = await Promise.all([
+  const [aerial, wide, concrete, waterNormals, hdr, grassTex, leafTex, grassMask, treeData] = await Promise.all([
     texLoader.loadAsync("/models/sfc-ground.jpg"),
     texLoader.loadAsync("/models/sfc-ground-wide.jpg"),
     texLoader.loadAsync("/models/concrete.jpg"),
     texLoader.loadAsync("/models/water-normals.jpg"),
     new HDRLoader().loadAsync("/models/sky.hdr"),
+    texLoader.loadAsync("/models/leafy-grass.jpg"),
+    texLoader.loadAsync("/models/forest-leaves.jpg"),
+    new THREE.ImageLoader().loadAsync("/models/sfc-grass.png"),
+    fetch("/models/sfc-trees.json").then((r) => r.json() as Promise<{ trees: TreeRow[] }>),
   ]);
-  for (const t of [aerial, wide, concrete]) t.colorSpace = THREE.SRGBColorSpace;
-  concrete.wrapS = concrete.wrapT = THREE.RepeatWrapping;
+  for (const t of [aerial, wide, concrete, grassTex, leafTex]) t.colorSpace = THREE.SRGBColorSpace;
+  for (const t of [concrete, grassTex, leafTex]) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   waterNormals.wrapS = waterNormals.wrapT = THREE.RepeatWrapping;
 
   // ---- 地形の高さ ----
@@ -66,7 +86,7 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
     const j = Math.floor(fy);
     const u = fx - i;
     const v = fy - j;
-    const at = (a: number, b: number) => T.data[b * n + a] / 10;
+    const at = (a: number, b: number) => (T.data[b * n + a] / 10) * EXAG;
     return at(i, j) * (1 - u) * (1 - v) + at(i + 1, j) * u * (1 - v) + at(i, j + 1) * (1 - u) * v + at(i + 1, j + 1) * u * v;
   };
 
@@ -82,7 +102,7 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
   renderer.domElement.style.display = "block";
   container.appendChild(renderer.domElement);
   const maxAniso = renderer.capabilities.getMaxAnisotropy();
-  for (const t of [aerial, wide, concrete]) t.anisotropy = maxAniso;
+  for (const t of [aerial, wide, concrete, grassTex, leafTex]) t.anisotropy = maxAniso;
 
   const scene = new THREE.Scene();
   // 映り込みと環境光は実写の空（HDRI）から取る
@@ -112,7 +132,7 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.07;
-  controls.minDistance = 45;
+  controls.minDistance = 14;
   controls.maxDistance = 1300;
   controls.maxPolarAngle = 1.3;
   controls.minPolarAngle = 0.1;
@@ -124,7 +144,7 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
   // ---- 光 ----
   const hemi = new THREE.HemisphereLight(0xdfeaff, 0x4d5a3a, 0.25);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xfff1dc, 2.3);
+  const sun = new THREE.DirectionalLight(0xffe4c4, 2.7);
   sun.castShadow = true;
   sun.shadow.mapSize.setScalar(small ? 2048 : 4096);
   const sc = sun.shadow.camera;
@@ -151,11 +171,38 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
   const tp = terrainGeo.attributes.position;
   for (let row = 0; row < n; row++) {
     for (let col = 0; col < n; col++) {
-      tp.setY(row * n + col, T.data[(n - 1 - row) * n + col] / 10);
+      tp.setY(row * n + col, (T.data[(n - 1 - row) * n + col] / 10) * EXAG);
     }
   }
   terrainGeo.computeVertexNormals();
   const groundMat = new THREE.MeshStandardMaterial({ map: aerial, roughness: 0.93, metalness: 0 });
+  const grassMaskTex = new THREE.Texture(grassMask);
+  grassMaskTex.needsUpdate = true;
+  // 近くで見たときに写真がぼやけないよう、芝生と落ち葉の写真の模様を重ねる
+  groundMat.onBeforeCompile = (s) => {
+    s.uniforms.uGrass = { value: grassTex };
+    s.uniforms.uLeaf = { value: leafTex };
+    s.uniforms.uMask = { value: grassMaskTex };
+    s.vertexShader = s.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vGPos;")
+      .replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvGPos = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+    s.fragmentShader = s.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vGPos;\nuniform sampler2D uGrass;\nuniform sampler2D uLeaf;\nuniform sampler2D uMask;")
+      .replace(
+        "#include <map_fragment>",
+        `#include <map_fragment>
+        float near = 1.0 - smoothstep(40.0, 260.0, distance(cameraPosition, vGPos));
+        float gm = texture2D(uMask, vMapUv).r;
+        vec3 dg = texture2D(uGrass, vGPos.xz / 3.5).rgb;
+        vec3 dl = texture2D(uLeaf, vGPos.xz / 4.5).rgb;
+        vec3 det = mix(dl, dg, gm);
+        float dlum = dot(det, vec3(0.3, 0.59, 0.11));
+        // 写真の色はそのままに、模様（明暗）だけを重ねる。芝生のところは少し緑を足す
+        vec3 tinted = diffuseColor.rgb * (dlum / 0.28);
+        tinted = mix(tinted, tinted * det / max(dlum, 0.05) * 0.9, 0.25 * gm);
+        diffuseColor.rgb = mix(diffuseColor.rgb, tinted, near * 0.7);`,
+      );
+  };
   const terrain = new THREE.Mesh(terrainGeo, groundMat);
   terrain.receiveShadow = true;
   scene.add(terrain);
@@ -163,7 +210,7 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
   // 周り（3.6km 四方）の平らな地面と、地形の縁からそこへ下りる斜面
   let edgeMin = Infinity;
   for (let k = 0; k < n; k++) {
-    edgeMin = Math.min(edgeMin, T.data[k] / 10, T.data[(n - 1) * n + k] / 10, T.data[k * n] / 10, T.data[k * n + n - 1] / 10);
+    edgeMin = Math.min(edgeMin, heightAt(-half + k * T.step, -half), heightAt(-half + k * T.step, half), heightAt(-half, -half + k * T.step), heightAt(half, -half + k * T.step));
   }
   const outerY = edgeMin - 1.5;
   const wideMat = new THREE.MeshStandardMaterial({ map: wide, roughness: 0.95 });
@@ -180,19 +227,13 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
 
   // ---- 池（映り込みとさざ波のある水面） ----
   const waters: Water[] = [];
-  data.areas.water.forEach((p) => {
+  data.areas.water.forEach((p, wi) => {
     const shape = new THREE.Shape();
     for (let i = 0; i < p.length; i += 2) {
       if (i) shape.lineTo(p[i], p[i + 1]);
       else shape.moveTo(p[i], p[i + 1]);
     }
-    // 水面の高さ：池の中の地形の高さ（測量では水面）の中央値より少し上
-    const inner: number[] = [];
-    for (let x = -half; x <= half; x += T.step) {
-      for (let y = -half; y <= half; y += T.step) if (pointIn(x, y, p)) inner.push(heightAt(x, y));
-    }
-    inner.sort((a, b) => a - b);
-    const level = inner.length ? inner[Math.floor(inner.length * 0.7)] : heightAt(p[0], p[1]);
+    const level = pondLevel[wi];
     const water = new Water(new THREE.ShapeGeometry(shape), {
       textureWidth: small ? 512 : 1024,
       textureHeight: small ? 512 : 1024,
@@ -204,7 +245,7 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
       fog: true,
     });
     water.rotation.x = -Math.PI / 2;
-    water.position.y = level + 0.35;
+    water.position.y = level;
     water.material.uniforms.size.value = 6;
     scene.add(water);
     waters.push(water);
@@ -261,7 +302,7 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
             float cell = hash(vec2(floor(along / 3.2), lvl) + floor(vWPos.xz * 0.01));
             winLit = step(0.62, cell);
             // ガラスの奥の暗さ。少しだけ部屋ごとに色を変える
-            vec3 glass = mix(vec3(0.1, 0.13, 0.15), vec3(0.16, 0.19, 0.2), cell);
+            vec3 glass = mix(vec3(0.05, 0.07, 0.08), vec3(0.09, 0.11, 0.12), cell);
             diffuseColor.rgb = mix(diffuseColor.rgb, glass, winMask);
             // 各階のスラブの影
             diffuseColor.rgb *= 1.0 - 0.22 * (1.0 - smoothstep(0.0, 0.18, fy)) * (1.0 - winMask);
@@ -270,8 +311,8 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
             diffuseColor.rgb = texture2D(uAerial, auv).rgb * 1.05;
           }`,
         )
-        .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.04, winMask);")
-        .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.7, winMask);")
+        .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.03, winMask);")
+        .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.9, winMask);")
         .replace(
           "#include <emissivemap_fragment>",
           "#include <emissivemap_fragment>\ntotalEmissiveRadiance += winMask * winLit * uNight * vec3(1.0, 0.72, 0.42) * 1.6;",
@@ -303,11 +344,19 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
       }
       shape.holes.push(path);
     }
-    const sink = 2.5;
-    const geo = new THREE.ExtrudeGeometry(shape, { depth: b.h + sink, bevelEnabled: false });
+    // 坂に建つ建物は、低い側の地面から高い側の地面＋建物の高さまで伸ばす（埋もれも浮きも出ないように）
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (let i = 0; i < ring.length; i += 2) {
+      const g = heightAt(ring[i], ring[i + 1]);
+      lo = Math.min(lo, g);
+      hi = Math.max(hi, g);
+    }
+    const sink = 1.5;
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: hi - lo + b.h + sink, bevelEnabled: false });
     geo.rotateX(-Math.PI / 2);
     const [cx, cy] = centroid(ring);
-    const base = b.base - T.min - sink;
+    const base = lo - sink;
     if (!inCampus(cx, cy) && !b.osm) {
       geo.translate(0, base, 0);
       outsideGeos.push(geo);
@@ -317,13 +366,13 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
     const picked = b.osm?.find((nm) => opts.pickable.includes(nm));
     const mat = picked ? makeBuildingMaterial(0xe9e8e4) : campusMat;
     if (picked) {
-      mat.emissive.setHex(0xffb300);
+      mat.emissive.setHex(0xffd54a);
       mat.emissiveIntensity = 0;
     }
     const mesh = new THREE.Mesh(geo, mat);
     mesh.position.set(cx, base, -cy);
     mesh.castShadow = mesh.receiveShadow = true;
-    mesh.userData = { names: b.osm ?? [], top: b.base - T.min + b.h, picked };
+    mesh.userData = { names: b.osm ?? [], top: hi + b.h, picked };
     scene.add(mesh);
     buildingMeshes.push(mesh);
     if (picked) pickMeshes.set(picked, mesh);
@@ -338,164 +387,24 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
     outsideGeos.forEach((x) => x.dispose());
   }
 
-  // ---- 木（ez-tree で作った木を、たくさん並べる） ----
-  const C = 400;
-  const cls = document.createElement("canvas");
-  cls.width = cls.height = C;
-  const c = cls.getContext("2d", { willReadFrequently: true })!;
-  const toC = (x: number, y: number) => [((x + half) / (half * 2)) * C, ((half - y) / (half * 2)) * C];
-  const polyC = (pts: number[]) => {
-    c.beginPath();
-    for (let i = 0; i < pts.length; i += 2) {
-      const [X, Y] = toC(pts[i], pts[i + 1]);
-      if (i) c.lineTo(X, Y);
-      else c.moveTo(X, Y);
-    }
-    c.closePath();
-  };
-  const fillAll = (list: number[][], color: string) => {
-    c.fillStyle = color;
-    list.forEach((p) => {
-      polyC(p);
-      c.fill();
-    });
-  };
-  c.fillStyle = "#000";
-  c.fillRect(0, 0, C, C);
-  fillAll(data.areas.field, "#ff0000");
-  fillAll(data.areas.campus, "#0000ff");
-  fillAll(data.areas.wood, "#00ff00");
-  c.lineCap = "round";
-  c.strokeStyle = "#ff0000";
-  for (const p of data.paths) {
-    c.beginPath();
-    for (let i = 0; i < p.pts.length; i += 2) {
-      const [X, Y] = toC(p.pts[i], p.pts[i + 1]);
-      if (i) c.lineTo(X, Y);
-      else c.moveTo(X, Y);
-    }
-    c.lineWidth = ((p.w + 4) * C) / (half * 2);
-    c.stroke();
-  }
-  fillAll(data.roads, "#ff0000");
-  fillAll(data.areas.parking, "#ff0000");
-  fillAll(data.areas.pitch, "#ff0000");
-  fillAll(data.areas.water, "#ff0000");
-  c.lineWidth = 4;
-  data.buildings.forEach((b) => {
-    polyC(b.rings[0]);
-    c.fill();
-    c.stroke();
-  });
-  const pix = c.getImageData(0, 0, C, C).data;
-  // 航空写真の色（木の葉の色を、その場所の写真の色に寄せる）
+  // ---- 木と草（航空写真から読み取った場所に置く） ----
   const A = 512;
   const ac = document.createElement("canvas");
   ac.width = ac.height = A;
   const actx = ac.getContext("2d", { willReadFrequently: true })!;
   actx.drawImage(aerial.image as CanvasImageSource, 0, 0, A, A);
   const apix = actx.getImageData(0, 0, A, A).data;
-  const photoAt = (x: number, y: number) => {
+  const toLinear = (v: number) => Math.pow(v / 255, 2.2);
+  const photoAt = (x: number, y: number): [number, number, number] => {
     const i = Math.min(A - 1, Math.max(0, Math.floor(((x + half) / (half * 2)) * A)));
     const j = Math.min(A - 1, Math.max(0, Math.floor(((half - y) / (half * 2)) * A)));
     const k = (j * A + i) * 4;
-    return [apix[k] / 255, apix[k + 1] / 255, apix[k + 2] / 255];
+    return [toLinear(apix[k]), toLinear(apix[k + 1]), toLinear(apix[k + 2])];
   };
-  const classAt = (x: number, y: number) => {
-    const [X, Y] = toC(x, y);
-    const k = (Math.floor(Y) * C + Math.floor(X)) * 4;
-    if (pix[k] > 128) return "blocked";
-    if (pix[k + 1] > 128) return "wood";
-    if (pix[k + 2] > 128) return "campus";
-    return "grass";
-  };
-  // 写真で緑か茶色の、木らしい場所か（明るい芝生・舗装・屋根をよける）
-  const leafy = (x: number, y: number) => {
-    const [r, g, b] = photoAt(x, y);
-    const lum = 0.3 * r + 0.59 * g + 0.11 * b;
-    return lum < 0.42 && b < g * 0.95;
-  };
-
-  const variants = [
-    { preset: "Oak Medium", height: 13, share: 0.35 },
-    { preset: "Ash Medium", height: 12, share: 0.3 },
-    { preset: "Aspen Medium", height: 14, share: 0.15 },
-    { preset: "Pine Medium", height: 15, share: 0.2 },
-  ];
-  const rand = mulberry32(7);
-  const maxTrees = small ? 380 : 1100;
-  const spots: { x: number; y: number }[] = [];
-  for (let k = 0; k < 160000 && spots.length < maxTrees; k++) {
-    const x = (rand() * 2 - 1) * (half - 8);
-    const y = (rand() * 2 - 1) * (half - 8);
-    const kind = classAt(x, y);
-    if (kind === "blocked" || !leafy(x, y)) continue;
-    const p = kind === "wood" ? 0.5 : kind === "campus" ? 0.35 : 0.12;
-    // 中心に近いほど多く（遠くは写真の木で足りる）
-    if (rand() < p * (1.2 - Math.hypot(x + 40, y + 40) / (half * 1.6))) spots.push({ x, y });
-  }
-
-  const treeMeshes: THREE.InstancedMesh[] = [];
-  const m = new THREE.Matrix4();
-  const q = new THREE.Quaternion();
-  const tint = new THREE.Color();
-  let cursor = 0;
-  variants.forEach((vt, vi) => {
-    const count = vi === variants.length - 1 ? spots.length - cursor : Math.round(spots.length * vt.share);
-    const mine = spots.slice(cursor, cursor + count);
-    cursor += count;
-    if (!mine.length) return;
-    const tree = new Tree();
-    tree.loadPreset(vt.preset);
-    tree.options.seed = 1000 + vi * 77;
-    // 遠くから見る木なので、枝と葉の数を減らして軽くする
-    tree.options.branch.levels = Math.min(tree.options.branch.levels, 2);
-    tree.options.leaves.count = Math.round(tree.options.leaves.count * 1.4);
-    tree.options.leaves.size *= 1.8;
-    tree.generate();
-    tree.updateMatrixWorld(true);
-    const box = new THREE.Box3().setFromObject(tree);
-    const k = vt.height / (box.max.y - box.min.y);
-    // ez-tree は MeshPhongMaterial に roughnessMap も付けている
-    const bark = tree.branchesMesh.material as THREE.MeshPhongMaterial & { roughnessMap?: THREE.Texture | null };
-    const leaf = tree.leavesMesh.material as THREE.MeshPhongMaterial;
-    const barkMat = new THREE.MeshStandardMaterial({ map: bark.map, normalMap: bark.normalMap, roughnessMap: bark.roughnessMap, color: bark.color, roughness: 1 });
-    const leafMat = new THREE.MeshStandardMaterial({
-      map: leaf.map,
-      alphaTest: leaf.alphaTest || 0.5,
-      side: THREE.DoubleSide,
-      roughness: 0.75,
-      metalness: 0,
-    });
-    const leafDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: leaf.map, alphaTest: leafMat.alphaTest });
-    const parts: [THREE.BufferGeometry, THREE.Material, boolean][] = [
-      [tree.branchesMesh.geometry, barkMat, false],
-      [tree.leavesMesh.geometry, leafMat, true],
-    ];
-    for (const [geo, mat, isLeaf] of parts) {
-      const im = new THREE.InstancedMesh(geo, mat, mine.length);
-      mine.forEach((s, i) => {
-        const r = mulberry32(i * 31 + vi)();
-        const sc = k * (0.75 + r * 0.5);
-        q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), r * Math.PI * 2);
-        m.compose(new THREE.Vector3(s.x, heightAt(s.x, s.y) - 0.3, -s.y), q, new THREE.Vector3(sc, sc, sc));
-        im.setMatrixAt(i, m);
-        if (isLeaf) {
-          const [pr, pg, pb] = photoAt(s.x, s.y);
-          // 写真の色をそのまま掛けると暗いので、明るさを上げてから葉の色に混ぜる
-          tint.setRGB(pr, pg, pb, THREE.SRGBColorSpace).multiplyScalar(2.1);
-          tint.lerp(new THREE.Color(0.75, 0.85, 0.6), 0.3);
-          im.setColorAt(i, tint);
-        }
-      });
-      im.castShadow = true;
-      im.receiveShadow = true;
-      if (isLeaf) im.customDepthMaterial = leafDepth;
-      im.computeBoundingSphere();
-      scene.add(im);
-      treeMeshes.push(im);
-    }
-  });
+  const wind = { value: 0 };
+  const vegEnv = { scene, heightAt, time: wind, small };
+  const trees = createTrees(treeData.trees, vegEnv);
+  const grass = createGrass(grassMask, photoAt, half, vegEnv);
 
   // ---- 選んだ建物の足元の光る輪 ----
   const beaconMat = new THREE.MeshBasicMaterial({
@@ -529,6 +438,25 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
   const bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.18, 0.4, 0.92);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
+  // 映像っぽい色にする：コントラスト、暗部は青く明部は暖かく、周辺を少し暗く、細かい粒子
+  const grade = new ShaderPass({
+    uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uNight: night },
+    vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime; uniform float uNight; varying vec2 vUv;
+      float rnd(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      void main() {
+        vec3 c = texture2D(tDiffuse, vUv).rgb;
+        c = mix(c, c * c * (3.0 - 2.0 * c), 0.22);
+        float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+        c += mix(vec3(-0.015, 0.004, 0.03), vec3(-0.02, -0.005, 0.04), uNight) * (1.0 - l) + vec3(0.035, 0.016, -0.022) * l * (1.0 - uNight);
+        c = mix(vec3(l), c, 1.1);
+        vec2 q = vUv - 0.5;
+        c *= 1.0 - dot(q, q) * 0.6;
+        c += (rnd(vUv * 1000.0 + fract(uTime)) - 0.5) * 0.022;
+        gl_FragColor = vec4(c, 1.0);
+      }`,
+  });
+  composer.addPass(grade);
 
   // ---- 動き ----
   let selected: THREE.Mesh | null = null;
@@ -609,7 +537,7 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
     controls.target.z = THREE.MathUtils.clamp(controls.target.z, -half + 40, half - 40);
     controls.update();
     // カメラが地面にもぐらないようにする
-    const ground = heightAt(camera.position.x, -camera.position.z) + 8;
+    const ground = heightAt(camera.position.x, -camera.position.z) + 3;
     if (camera.position.y < ground) camera.position.y = ground;
 
     if (intro) {
@@ -642,7 +570,7 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
     for (const [, mesh] of pickMeshes) {
       const mat = mesh.material as THREE.MeshStandardMaterial;
       const on = mesh === selected;
-      const goal = on ? 0.22 + Math.sin(now / 280) * 0.1 : mesh === hovered ? 0.18 : 0;
+      const goal = on ? 0.1 + Math.sin(now / 280) * 0.05 : mesh === hovered ? 0.1 : 0;
       mat.emissiveIntensity += (goal - mat.emissiveIntensity) * Math.min(1, dt * 8);
     }
     if (selected) {
@@ -669,6 +597,9 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
       }
     }
 
+    wind.value = now / 1000;
+    grade.uniforms.uTime.value = now / 1000;
+    trees.update(camera.position);
     composer.render(dt);
   };
 
@@ -769,7 +700,9 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
         const mats = Array.isArray(mesh.material) ? mesh.material : mesh.material ? [mesh.material] : [];
         mats.forEach((mt) => mt.dispose());
       });
-      for (const t of [aerial, wide, concrete, waterNormals, env]) t.dispose();
+      for (const t of [aerial, wide, concrete, waterNormals, env, grassTex, leafTex, grassMaskTex]) t.dispose();
+      trees.dispose();
+      grass.dispose();
       pmrem.dispose();
       composer.dispose();
       rt.dispose();
@@ -842,17 +775,6 @@ function centroid(p: number[]): [number, number] {
     y += p[i + 1];
   }
   return [x / (p.length / 2), y / (p.length / 2)];
-}
-
-function mulberry32(seed: number) {
-  let a = seed;
-  return () => {
-    a |= 0;
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
 }
 
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);

@@ -8,9 +8,13 @@
 | `sfc-ground.jpg`、`sfc-ground-wide.jpg` | 地面に貼る航空写真（中心から 400m 四方、1800m 四方） | 国土地理院 [地理院タイル（全国最新写真・シームレス）](https://maps.gsi.go.jp/development/ichiran.html) | 国土地理院コンテンツ利用規約。出典（国土地理院）を表示する |
 | `sky.hdr` | 映り込みと環境光に使う空の写真（HDRI） | Poly Haven「Kloofendal 48d Partly Cloudy (Pure Sky)」 | CC0 |
 | `concrete.jpg` | 建物の壁のコンクリートの模様（512px に縮小） | Poly Haven「Concrete Wall 008」 | CC0 |
+| `leafy-grass.jpg`、`forest-leaves.jpg` | 近くで見たときに地面に重ねる芝生・落ち葉の模様 | Poly Haven「Leafy Grass」「Forest Leaves 02」 | CC0 |
+| `sfc-trees.json`、`sfc-grass.png` | 航空写真から読み取った木の位置・大きさ・色と、芝生の場所 | `sfc-ground.jpg` と `sfc-campus.json` から `build-vegetation.py` で作る | 元の素材と同じ |
 | `water-normals.jpg` | 池のさざ波 | three.js の examples/textures/waternormals.jpg | MIT（Copyright © 2010-2025 three.js authors） |
 
-木は npm の `@dgreenheck/ez-tree`（MIT）で、ブラウザの中で作っている。
+木は npm の `@dgreenheck/ez-tree`（MIT）で、ブラウザの中で作っている。草はシェーダーで 1 本ずつ描いている。
+
+地形の高さは、高低差が分かるように 1.7 倍にして表示している（`campus-scene.ts` の `EXAG`）。建物の高さはそのまま。
 
 ## `sfc-campus.json` を作り直すとき
 
@@ -23,4 +27,12 @@
 
 ```sh
 python3 tools/plateau/build-sfc-model.py <取り出した udx フォルダ> <OSM の JSON> public/models/sfc-campus.json
+```
+
+## 木と芝生の場所を作り直すとき
+
+`sfc-ground.jpg` か `sfc-campus.json` を変えたら、次を実行する（numpy と Pillow が要る）。
+
+```sh
+python3 tools/plateau/build-vegetation.py public/models
 ```
