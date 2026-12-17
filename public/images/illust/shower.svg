@@ -1,0 +1,11 @@
+<svg width="200" height="200" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M30 20H100V50" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke="#222222"/>
+<path d="M66 52H134C131.333 36 120 28 100 28C80 28 68.6667 36 66 52Z" fill="#D9DDE3" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke="#222222"/>
+<path d="M72 76C76 82.6667 76 87.3333 72 90C68 87.3333 68 82.6667 72 76Z" fill="#6FB6FF" stroke-width="4" stroke="#222222"/>
+<path d="M100 82C104 88.6667 104 93.3333 100 96C96 93.3333 96 88.6667 100 82Z" fill="#6FB6FF" stroke-width="4" stroke="#222222"/>
+<path d="M128 76C132 82.6667 132 87.3333 128 90C124 87.3333 124 82.6667 128 76Z" fill="#6FB6FF" stroke-width="4" stroke="#222222"/>
+<path d="M86 112C90 118.667 90 123.333 86 126C82 123.333 82 118.667 86 112Z" fill="#6FB6FF" stroke-width="4" stroke="#222222"/>
+<path d="M114 112C118 118.667 118 123.333 114 126C110 123.333 110 118.667 114 112Z" fill="#6FB6FF" stroke-width="4" stroke="#222222"/>
+<path d="M100 144C104 150.667 104 155.333 100 158C96 155.333 96 150.667 100 144Z" fill="#6FB6FF" stroke-width="4" stroke="#222222"/>
+<path opacity="0.8" d="M150 150C143.333 140.667 143.333 132 150 124C156.667 116 156.667 107.333 150 98M172 150C165.333 140.667 165.333 132 172 124C178.667 116 178.667 107.333 172 98" stroke-width="6" stroke-linecap="round" stroke="#FF5A4E"/>
+</svg>
