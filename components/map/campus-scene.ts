@@ -1,15 +1,12 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { Water } from "three/examples/jsm/objects/Water.js";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
-import { GTAOPass } from "three/examples/jsm/postprocessing/GTAOPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import {
-  MAX_LIGHTS,
   addFogUniforms,
   createLampMeshes,
   createSkyMaterial,
@@ -18,7 +15,7 @@ import {
   installFog,
   paintRoadMask,
   placeLamps,
-  wetGround,
+  roadGround,
 } from "@/components/map/campus-fx";
 import { createGrass, createTrees, type TreeRow } from "@/components/map/campus-vegetation";
 
@@ -102,7 +99,7 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
 
   // ---- renderer ----
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, small ? 2 : 1.75));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   renderer.setSize(container.clientWidth, container.clientHeight);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -110,6 +107,9 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
   renderer.toneMappingExposure = 0.95;
   renderer.domElement.style.touchAction = "none";
   renderer.domElement.style.display = "block";
+  // 最初の 1 枚を描き終えるまでは見せない（何も描いていない黒い画面が出ないように）
+  renderer.domElement.style.opacity = "0";
+  renderer.domElement.style.transition = "opacity 0.6s ease";
   container.appendChild(renderer.domElement);
   const maxAniso = renderer.capabilities.getMaxAnisotropy();
   for (const t of [aerial, wide, concrete, grassTex, leafTex]) t.anisotropy = maxAniso;
@@ -157,7 +157,9 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
   scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xff9a55, 3.4);
   sun.castShadow = true;
-  sun.shadow.mapSize.setScalar(small ? 2048 : 4096);
+  sun.shadow.mapSize.setScalar(small ? 1536 : 2048);
+  // 影は毎フレームは描き直さず、光や木が変わったときだけ描き直す
+  renderer.shadowMap.autoUpdate = false;
   const sc = sun.shadow.camera;
   sc.left = sc.bottom = -half - 30;
   sc.right = sc.top = half + 30;
@@ -190,9 +192,6 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
   grassMaskTex.needsUpdate = true;
   // 近くで見たときに写真がぼやけないよう、芝生と落ち葉の写真の模様を重ねる
   const roadTex = paintRoadMask(data, small ? 2048 : 4096);
-  const lights = Array.from({ length: MAX_LIGHTS }, () => new THREE.Vector4());
-  const lightCount = { value: 0 };
-  const wet = { value: 1 };
   groundMat.onBeforeCompile = (s) => {
     addFogUniforms(s);
     s.uniforms.uGrass = { value: grassTex };
@@ -217,8 +216,8 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
         tinted = mix(tinted, tinted * det / max(dlum, 0.05) * 0.9, 0.25 * gm);
         diffuseColor.rgb = mix(diffuseColor.rgb, tinted, near * 0.7 * (1.0 - max(roadMask, rm.g)));`,
       );
-    // 道は写真をやめて、濡れたアスファルト・歩道・白線・水たまりを描く
-    wetGround(s, { roads: roadTex, lights, lightCount, wet, night });
+    // 道は写真をやめて、アスファルト・歩道・白線を描く
+    roadGround(s, roadTex);
   };
   const terrain = new THREE.Mesh(terrainGeo, groundMat);
   terrain.receiveShadow = true;
@@ -262,30 +261,29 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
   scene.add(apronMesh);
 
   // ---- 池（映り込みとさざ波のある水面） ----
-  const waters: Water[] = [];
+  // 池：シーンを描き直す鏡の映り込みはやめ、空だけを映す軽い水面にする
+  // 夕日の照り返しが大きな光の玉にならないよう、つやは控えめにする
+  const waterMat = new THREE.MeshStandardMaterial({
+    color: 0x1d4442,
+    roughness: 0.42,
+    metalness: 0,
+    normalMap: waterNormals,
+    normalScale: new THREE.Vector2(0.5, 0.5),
+    envMapIntensity: 0.55,
+  });
+  waterNormals.repeat.set(1 / 18, 1 / 18);
+  waterMat.onBeforeCompile = (s) => addFogUniforms(s);
   data.areas.water.forEach((p, wi) => {
     const shape = new THREE.Shape();
     for (let i = 0; i < p.length; i += 2) {
       if (i) shape.lineTo(p[i], p[i + 1]);
       else shape.moveTo(p[i], p[i + 1]);
     }
-    const level = pondLevel[wi];
-    const water = new Water(new THREE.ShapeGeometry(shape), {
-      textureWidth: small ? 512 : 1024,
-      textureHeight: small ? 512 : 1024,
-      waterNormals,
-      sunDirection: sunDir,
-      sunColor: 0xff9a55,
-      waterColor: 0x1d3b33,
-      distortionScale: 2.2,
-      fog: true,
-    });
+    const water = new THREE.Mesh(new THREE.ShapeGeometry(shape), waterMat);
     water.rotation.x = -Math.PI / 2;
-    water.position.y = level;
-    water.material.uniforms.size.value = 6;
+    water.position.y = pondLevel[wi];
+    water.receiveShadow = true;
     scene.add(water);
-    Object.assign(water.material.uniforms, fogUniforms);
-    waters.push(water);
   });
 
   // ---- 建物 ----
@@ -320,6 +318,8 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
           uniform sampler2D uAerial;
           float winMask = 0.0;
           float winLit = 0.0;
+          float bumpH = 0.0;
+          float bumpK = 0.0;
           float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`,
         )
         .replace(
@@ -344,22 +344,52 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
             diffuseColor.rgb = mix(diffuseColor.rgb, glass, winMask);
             // 各階のスラブの影
             diffuseColor.rgb *= 1.0 - 0.22 * (1.0 - smoothstep(0.0, 0.18, fy)) * (1.0 - winMask);
+            // 凹凸（陰影だけで付ける）：各階のひさしが張り出し、窓は奥へ引っ込み、3 窓ごとに縦の柱が出る
+            float ledge = 1.0 - smoothstep(0.32, 0.5, fy);
+            float fin = 1.0 - smoothstep(0.12, 0.3, abs(mod(along + 4.8, 9.6) - 4.8));
+            float frame = (1.0 - winMask) * band * col;
+            bumpH = ledge * 0.35 + fin * 0.28 - winMask * 0.3 + frame * 0.05;
+            bumpK = 1.0;
+            // 窓の上の方は、ひさしの影で少し暗い
+            diffuseColor.rgb *= 1.0 - 0.35 * winMask * smoothstep(2.4, 3.1, fy);
           } else {
             vec2 auv = vec2((vWPos.x + uHalf) / (2.0 * uHalf), (uHalf - vWPos.z) / (2.0 * uHalf));
-            diffuseColor.rgb = texture2D(uAerial, auv).rgb * 1.05;
+            vec3 roof = texture2D(uAerial, auv).rgb;
+            diffuseColor.rgb = roof * 1.05;
+            // 屋上も、写真の明暗から少し凹凸を付ける
+            bumpH = dot(roof, vec3(0.3, 0.59, 0.11)) * 0.6;
+            bumpK = 0.6;
           }`,
         )
-        .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.03, winMask);")
+        .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.14, winMask);")
+        .replace(
+          "#include <normal_fragment_maps>",
+          `#include <normal_fragment_maps>
+          if (bumpK > 0.0) {
+            // bumpH を高さとみなして、面の向きを傾ける（three.js のバンプマップと同じ考え方）
+            vec3 dpx = dFdx(-vViewPosition);
+            vec3 dpy = dFdy(-vViewPosition);
+            float dhx = dFdx(bumpH) * bumpK;
+            float dhy = dFdy(bumpH) * bumpK;
+            vec3 r1 = cross(dpy, normal);
+            vec3 r2 = cross(normal, dpx);
+            float det = dot(dpx, r1);
+            vec3 grad = sign(det) * (dhx * r1 + dhy * r2);
+            normal = normalize(abs(det) * normal - grad);
+          }`,
+        )
         .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.9, winMask);")
         .replace(
           "#include <emissivemap_fragment>",
-          "#include <emissivemap_fragment>\ntotalEmissiveRadiance += winMask * winLit * (0.3 + 0.7 * uNight) * vec3(1.0, 0.68, 0.38) * 1.5;",
+          "#include <emissivemap_fragment>\ntotalEmissiveRadiance += winMask * winLit * (0.25 + 0.45 * uNight) * vec3(1.0, 0.68, 0.38) * 0.9;",
         );
     };
     return mat;
   };
 
   const campusMat = makeBuildingMaterial(0xe9e8e4);
+  const gearMat = new THREE.MeshStandardMaterial({ color: 0xd8d4cc, roughness: 0.75, metalness: 0.05 });
+  gearMat.onBeforeCompile = (s) => addFogUniforms(s);
   const outsideMat = makeBuildingMaterial(0xe2ddd4);
   const inCampus = (x: number, y: number) => data.areas.campus.some((p) => pointIn(x, y, p));
   const outsideGeos: THREE.BufferGeometry[] = [];
@@ -409,19 +439,32 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
     }
     const mesh = new THREE.Mesh(geo, mat);
     mesh.position.set(cx, base, -cy);
+    // 建物の飾り：各階のひさし、屋上のふち、屋上の設備（本物とは違うが、凹凸を出すため）
+    const roofTop = hi - lo + b.h + sink;
+    const parts = [...facadeLedges(ring, cx, cy, base, hi + 1.2, base + roofTop), rooftopGear(ring, cx, cy, roofTop)].filter(
+      (g): g is THREE.BufferGeometry => !!g,
+    );
+    const deco = parts.length ? mergeGeometries(parts) : null;
+    parts.forEach((g) => g.dispose());
+    if (deco) {
+      const g = new THREE.Mesh(deco, gearMat);
+      g.castShadow = g.receiveShadow = true;
+      mesh.add(g);
+    }
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.userData = { names: b.osm ?? [], top: hi + b.h, picked };
     scene.add(mesh);
     buildingMeshes.push(mesh);
     if (picked) pickMeshes.set(picked, mesh);
-    grow.push({ obj: mesh, delay: Math.hypot(cx + 40, cy + 40) * 3 });
+    // 読み込んだとき、外側の建物から内側へ順に立ち上がる
+    grow.push({ obj: mesh, delay: Math.max(0, 620 - Math.hypot(cx + 40, cy + 40)) * 3.2 });
   }
   if (outsideGeos.length) {
     const merged = mergeGeometries(outsideGeos);
     const town = new THREE.Mesh(merged, outsideMat);
     town.castShadow = town.receiveShadow = true;
     scene.add(town);
-    grow.push({ obj: town, delay: 900 });
+    grow.push({ obj: town, delay: 0 });
     outsideGeos.forEach((x) => x.dispose());
   }
 
@@ -446,7 +489,6 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
 
   // ---- 街灯と車 ----
   const lampPos = placeLamps(data, heightAt, small ? 30 : 56);
-  lampPos.forEach((p, i) => lights[i].set(p.x + 0.35, p.y + 6.4, p.z, 1));
   const lamps = createLampMeshes(scene, lampPos);
   const traffic = createTraffic(scene, data, heightAt, small ? 8 : 20);
 
@@ -468,25 +510,32 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
   // ---- 後処理 ----
   const size = new THREE.Vector2();
   renderer.getDrawingBufferSize(size);
-  const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: 4 });
+  const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: small ? 0 : 4 });
   const composer = new EffectComposer(renderer, rt);
   composer.addPass(new RenderPass(scene, camera));
-  let gtao: GTAOPass | null = null;
-  if (!small) {
-    gtao = new GTAOPass(scene, camera, size.x, size.y);
-    gtao.updateGtaoMaterial({ radius: 5, distanceExponent: 1.4, thickness: 3, scale: 1, samples: 16 });
-    gtao.blendIntensity = 0.9;
-    composer.addPass(gtao);
-  }
+  // つやのある面に太陽がちょうど映ると、明るさが計算の上限を超えて NaN になり、
+  // 光のにじみ（bloom）で画面全体に広がって真っ暗になる。にじみの前に取り除く
+  composer.addPass(
+    new ShaderPass({
+      uniforms: { tDiffuse: { value: null } },
+      vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+      fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;
+        void main() {
+          vec4 c = texture2D(tDiffuse, vUv);
+          if (any(isnan(c.rgb)) || any(isinf(c.rgb))) c.rgb = vec3(0.0);
+          gl_FragColor = vec4(clamp(c.rgb, 0.0, 32.0), 1.0);
+        }`,
+    }),
+  );
   // 水面や窓のきらめきだけが少しにじむように
   const bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.55, 0.5, 0.9);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
   // 映像っぽい色にする：コントラスト、暗部は青く明部は暖かく、周辺を少し暗く、細かい粒子
   const grade = new ShaderPass({
-    uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uNight: night },
+    uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uNight: night, uGrain: { value: 1 } },
     vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-    fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime; uniform float uNight; varying vec2 vUv;
+    fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime; uniform float uNight; uniform float uGrain; varying vec2 vUv;
       float rnd(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       void main() {
         // 画面の端ほど色が少しずれる（レンズの色収差）
@@ -498,7 +547,7 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
         c = mix(vec3(l), c, 1.22);
         vec2 q = vUv - 0.5;
         c *= 1.0 - dot(q, q) * 0.6;
-        c += (rnd(vUv * 1000.0 + fract(uTime)) - 0.5) * 0.022;
+        c += (rnd(vUv * 1000.0 + fract(uTime)) - 0.5) * 0.022 * uGrain;
         gl_FragColor = vec4(c, 1.0);
       }`,
   });
@@ -569,9 +618,12 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
   const fogNight = new THREE.Color(0.02, 0.025, 0.05);
   const fogSunDay = new THREE.Color(1.5, 0.62, 0.28);
   const fogSunNight = new THREE.Color(0.03, 0.035, 0.06);
+  let shadowNv = -1;
+  // 撮影用（トップのループ動画を作るとき）：時間を止め、カメラを決めた位置に置いて描く
+  let fixedNow: number | null = null;
   const frame = () => {
-    const dt = Math.min(clock.getDelta(), 0.05);
-    const now = performance.now() - start;
+    const dt = fixedNow === null ? Math.min(clock.getDelta(), 0.05) : 0;
+    const now = fixedNow ?? performance.now() - start;
 
     if (fly) {
       fly.t = Math.min(1, fly.t + (dt * 1000) / fly.dur);
@@ -610,16 +662,14 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
     fogUniforms.fogSunColor.value.lerpColors(fogSunDay, fogSunNight, nv);
     su.uNight.value = nv;
     su.uTime.value = now / 1000;
+    su.uFog.value.copy(fog.color);
+    su.uFogSun.value.copy(fogUniforms.fogSunColor.value);
+    fogUniforms.fogTime.value = now / 1000;
     sky.position.copy(camera.position);
-    bloom.strength = THREE.MathUtils.lerp(0.55, 0.7, nv);
-    lamps.setLevel(0.35 + 0.65 * nv);
-    lightCount.value = traffic.update(dt, lights, lampPos.length);
-    for (const w of waters) {
-      const u = w.material.uniforms;
-      u.time.value = now / 1600;
-      u.sunDirection.value.copy(sunDir);
-      u.sunColor.value.setRGB(...lerp3([1, 0.55, 0.28], [0.25, 0.3, 0.45], nv));
-    }
+    bloom.strength = THREE.MathUtils.lerp(0.5, 0.4, nv);
+    lamps.setLevel(0.3 + 0.4 * nv);
+    traffic.update(dt);
+    waterNormals.offset.set((now / 90000) % 1, (now / 140000) % 1);
 
     // 押せる建物：選んだもの・指したものをほんのり光らせる
     for (const [, mesh] of pickMeshes) {
@@ -648,14 +698,21 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
       l.el.style.visibility = vis ? "visible" : "hidden";
       if (vis) {
         l.el.style.transform = `translate(${((v.x + 1) / 2) * w}px, ${((1 - v.y) / 2) * h}px) translate(-50%, -100%) scale(${scl})`;
-        l.el.style.zIndex = String(Math.round((1 - v.z) * 100000));
+        // 手前のラベルほど上に重ねる（地図の枠の中だけで効く。枠に isolate を付けている）
+        l.el.style.zIndex = String(Math.round((1 - v.z) * 900));
       }
     }
 
     wind.value = now / 1000;
     grade.uniforms.uTime.value = now / 1000;
-    trees.update(camera.position);
+    // 影の描き直し：光が変わっているとき、建物が伸びているとき、木の作り分けが変わったときだけ
+    const treesMoved = trees.update(camera.position);
+    if (treesMoved || Math.abs(nv - shadowNv) > 0.005 || (intro && now < 4500)) {
+      renderer.shadowMap.needsUpdate = true;
+      shadowNv = nv;
+    }
     composer.render(dt);
+    if (renderer.domElement.style.opacity === "0") renderer.domElement.style.opacity = "1";
   };
 
   const topAt = (x: number, y: number) => {
@@ -672,6 +729,13 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
     const lz = -y - b.position.z;
     return lx >= bb.min.x && lx <= bb.max.x && lz >= bb.min.z && lz <= bb.max.z;
   };
+
+  // 描き始める前に、すべての材質のシェーダーを組み立てておく（途中で画面が止まったり黒くなったりしないように）
+  try {
+    await renderer.compileAsync(scene, camera);
+  } catch {
+    // 組み立てに失敗しても、描くときにもう一度組み立てられる
+  }
 
   // 画面に見えているときだけ描く
   let raf = 0;
@@ -704,7 +768,8 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
     renderer.setSize(w, h);
     composer.setSize(w, h);
     renderer.getDrawingBufferSize(size);
-    gtao?.setSize(size.x, size.y);
+    // 大きさを変えると画面が空になるので、次のフレームを待たずにすぐ描き直す
+    if (running) frame();
   });
   ro.observe(container);
 
@@ -717,6 +782,34 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
   };
 
   return {
+    // 撮影用：時間を止め、画面の細かい粒子を消し、解像度を上げる
+    captureBegin(pixelRatio: number) {
+      pause();
+      fixedNow = 60000;
+      fly = null;
+      controls.autoRotate = false;
+      controls.enabled = false;
+      grade.uniforms.uGrain.value = 0;
+      selected = null;
+      hovered = null;
+      beacon.visible = false;
+      renderer.setPixelRatio(pixelRatio);
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      renderer.setSize(w, h);
+      composer.setPixelRatio(pixelRatio);
+      composer.setSize(w, h);
+    },
+    // 撮影用：(cx, cz) を中心に、角度 a・半径 r・高さ h の位置から見て 1 コマ描き、PNG で返す
+    captureFrame(a: number, r: number, h: number, cx: number, cy: number, cz: number) {
+      camera.position.set(cx + Math.cos(a) * r, cy + h, cz + Math.sin(a) * r);
+      controls.target.set(cx, cy, cz);
+      camera.lookAt(controls.target);
+      renderer.shadowMap.needsUpdate = true;
+      trees.update(camera.position, true);
+      frame();
+      return renderer.domElement.toDataURL("image/png");
+    },
     setLabels(next: SceneLabel[]) {
       labels = next;
     },
@@ -813,6 +906,102 @@ function buildApron(half: number, n: number, heightAt: (x: number, y: number) =>
   g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
   g.computeVertexNormals();
   return g;
+}
+
+// 各階のひさしと屋上のふち：建物の形を少し外へ広げた薄い板を、窓の模様の階の切れ目にそろえて重ねる
+function facadeLedges(ring: number[], cx: number, cy: number, base: number, from: number, roof: number) {
+  let r = 0;
+  for (let i = 0; i < ring.length; i += 2) r += Math.hypot(ring[i] - cx, ring[i + 1] - cy);
+  r /= ring.length / 2;
+  if (r < 4) return [];
+  // grow：外へ広げる幅（m）。hole を付けると、内側を抜いた輪にする（屋上の写真が見えるように）
+  const slab = (grow: number, y: number, thick: number, hole = 0) => {
+    const k = 1 + grow / r;
+    const shape = new THREE.Shape();
+    for (let i = 0; i < ring.length; i += 2) {
+      const x = (ring[i] - cx) * k;
+      const z = (ring[i + 1] - cy) * k;
+      if (i) shape.lineTo(x, z);
+      else shape.moveTo(x, z);
+    }
+    if (hole > 0) {
+      const kin = 1 - hole / r;
+      const path = new THREE.Path();
+      for (let i = 0; i < ring.length; i += 2) {
+        const x = (ring[i] - cx) * kin;
+        const z = (ring[i + 1] - cy) * kin;
+        if (i) path.lineTo(x, z);
+        else path.moveTo(x, z);
+      }
+      shape.holes.push(path);
+    }
+    const g = new THREE.ExtrudeGeometry(shape, { depth: thick, bevelEnabled: false });
+    g.rotateX(-Math.PI / 2);
+    g.translate(0, y - base, 0);
+    return g;
+  };
+  const out: THREE.BufferGeometry[] = [];
+  // 窓の模様は world の高さ (y + 0.4) を 3.8 で割った余りで階を決めている。その切れ目に板を置く
+  for (let y = Math.ceil((from + 0.4) / 3.8) * 3.8 - 0.4; y < roof - 1.5; y += 3.8) out.push(slab(0.55, y - 0.05, 0.28));
+  out.push(slab(0.35, roof - 0.6, 1.1, 0.7));
+  return out;
+}
+
+// 屋上の設備：屋上の中に、向きをそろえた箱（室外機・塔屋・水槽）をいくつか置く
+function rooftopGear(ring: number[], cx: number, cy: number, top: number) {
+  let area = 0;
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  let longest = 0;
+  let ang = 0;
+  for (let i = 0; i < ring.length; i += 2) {
+    const j = (i + 2) % ring.length;
+    area += ring[i] * ring[j + 1] - ring[j] * ring[i + 1];
+    minX = Math.min(minX, ring[i]);
+    maxX = Math.max(maxX, ring[i]);
+    minY = Math.min(minY, ring[i + 1]);
+    maxY = Math.max(maxY, ring[i + 1]);
+    const len = Math.hypot(ring[j] - ring[i], ring[j + 1] - ring[i + 1]);
+    if (len > longest) {
+      longest = len;
+      ang = Math.atan2(ring[j + 1] - ring[i + 1], ring[j] - ring[i]);
+    }
+  }
+  area = Math.abs(area) / 2;
+  if (area < 120) return null;
+  let seed = Math.floor(Math.abs(cx * 13.1 + cy * 7.3)) + 1;
+  const rnd = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  const want = Math.min(9, Math.max(2, Math.round(area / 220)));
+  const boxes: THREE.BufferGeometry[] = [];
+  const c = Math.cos(ang);
+  const sn = Math.sin(ang);
+  for (let k = 0; k < want * 6 && boxes.length < want; k++) {
+    const big = rnd() < 0.25;
+    const w = big ? 4 + rnd() * 5 : 1.2 + rnd() * 2.2;
+    const d = big ? 3 + rnd() * 4 : 1 + rnd() * 1.6;
+    const h = big ? 2.2 + rnd() * 1.6 : 0.8 + rnd() * 0.9;
+    const x = minX + rnd() * (maxX - minX);
+    const y = minY + rnd() * (maxY - minY);
+    // 箱の四隅（＋少し余白）が屋上に収まるときだけ置く
+    const ok = [-1, 1].every((a) =>
+      [-1, 1].every((b) => pointIn(x + ((a * (w / 2 + 1)) * c - b * (d / 2 + 1) * sn), y + ((a * (w / 2 + 1)) * sn + b * (d / 2 + 1) * c), ring)),
+    );
+    if (!ok) continue;
+    // ひさしの板（インデックスなし）とまとめるので、箱もインデックスなしにそろえる
+    const g = new THREE.BoxGeometry(w, h, d).toNonIndexed();
+    g.rotateY(-ang);
+    g.translate(x - cx, top + h / 2, -(y - cy));
+    boxes.push(g);
+  }
+  if (!boxes.length) return null;
+  const merged = mergeGeometries(boxes);
+  boxes.forEach((g) => g.dispose());
+  return merged;
 }
 
 function pointIn(x: number, y: number, p: number[]) {

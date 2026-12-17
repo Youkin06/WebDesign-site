@@ -2,9 +2,7 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import type { CampusData } from "@/components/map/campus-scene";
 
-// 夕暮れ〜夜の演出：空と雲、霞、濡れた道、街灯、走る車
-
-export const MAX_LIGHTS = 96;
+// 夕暮れ〜夜の演出：空と雲、霞、道、街灯、走る車
 
 // ---- 霞（高さで濃さが変わる霧。太陽の方向は夕日の色に光る） ----
 // three.js の霧の処理を差し替える。uniform を渡していない材質では、ふつうの霧と同じになる
@@ -12,6 +10,10 @@ export const fogUniforms = {
   fogSunDir: { value: new THREE.Vector3(0, 1, 0) },
   fogSunColor: { value: new THREE.Color() },
   fogHeight: { value: 0.004 },
+  // SFC の外を隠す霧：中心（three.js の x, z）と、濃くなり始める半径・真っ白になる半径
+  fogCenter: { value: new THREE.Vector2(-40, 40) },
+  fogRing: { value: new THREE.Vector2(330, 620) },
+  fogTime: { value: 0 },
 };
 
 export function installFog() {
@@ -25,6 +27,14 @@ export function installFog() {
   uniform vec3 fogSunDir;
   uniform vec3 fogSunColor;
   uniform float fogHeight;
+  uniform vec2 fogCenter;
+  uniform vec2 fogRing;
+  uniform float fogTime;
+  float fogH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float fogN(vec2 p) {
+    vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(fogH(i), fogH(i + vec2(1, 0)), f.x), mix(fogH(i + vec2(0, 1)), fogH(i + vec2(1, 1)), f.x), f.y);
+  }
   #ifdef FOG_EXP2
     uniform float fogDensity;
   #else
@@ -46,6 +56,15 @@ export function installFog() {
   #endif
   float fsun = pow(max(dot(frd, fogSunDir), 0.0), 5.0);
   vec3 fcol = mix(fogColor, fogSunColor, fsun);
+  // SFC の外：中心から離れるほど、ゆっくり流れる雲のような霧で隠す
+  if (fogRing.y > 1.0) {
+    vec2 mp = vFogWorld.xz * 0.007 + vec2(fogTime * 0.012, fogTime * 0.007);
+    float mist = fogN(mp) * 0.55 + fogN(mp * 2.3 + 5.0) * 0.3 + fogN(mp * 5.1 + 9.0) * 0.15;
+    float rd = length(vFogWorld.xz - fogCenter);
+    float ring = smoothstep(fogRing.x, fogRing.y, rd + (mist - 0.5) * 160.0);
+    fogFactor = max(fogFactor, ring);
+    fcol *= 0.88 + mist * 0.3;
+  }
   gl_FragColor.rgb = mix(gl_FragColor.rgb, fcol, clamp(fogFactor, 0.0, 1.0));
 #endif`;
 }
@@ -79,7 +98,13 @@ float fbm(vec2 p) {
 
 export function createSkyMaterial() {
   return new THREE.ShaderMaterial({
-    uniforms: { uSun: { value: new THREE.Vector3(0, 1, 0) }, uNight: { value: 0 }, uTime: { value: 0 } },
+    uniforms: {
+      uSun: { value: new THREE.Vector3(0, 1, 0) },
+      uNight: { value: 0 },
+      uTime: { value: 0 },
+      uFog: { value: new THREE.Color(0.34, 0.24, 0.32) },
+      uFogSun: { value: new THREE.Color(1.5, 0.62, 0.28) },
+    },
     side: THREE.BackSide,
     depthWrite: false,
     fog: false,
@@ -89,7 +114,7 @@ export function createSkyMaterial() {
         vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         gl_Position = p.xyww;
       }`,
-    fragmentShader: `uniform vec3 uSun; uniform float uNight; uniform float uTime; varying vec3 vDir;
+    fragmentShader: `uniform vec3 uSun; uniform float uNight; uniform float uTime; uniform vec3 uFog; uniform vec3 uFogSun; varying vec3 vDir;
       ${NOISE2}
       void main() {
         vec3 d = normalize(vDir);
@@ -125,6 +150,9 @@ export function createSkyMaterial() {
           float st = step(0.9982, h2(sp)) * (0.6 + 0.4 * sin(uTime * 2.0 + h2(sp + 1.0) * 30.0));
           col += vec3(st) * uNight * smoothstep(0.08, 0.4, h) * (1.0 - cov) * 1.6;
         }
+        // 地平線のあたりは、地面を隠している霧と同じ色にしてつなげる
+        vec3 fogC = mix(uFog, uFogSun, pow(sd, 5.0));
+        col = mix(col, fogC, 1.0 - smoothstep(-0.02, 0.1, h));
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -205,25 +233,15 @@ export function paintRoadMask(data: CampusData, size: number) {
   return tex;
 }
 
-// 地面の材質に、濡れた道・水たまり・街灯と車のライトの映り込みを足す
-export function wetGround(s: THREE.WebGLProgramParametersWithUniforms, u: { roads: THREE.Texture; lights: THREE.Vector4[]; lightCount: { value: number }; wet: { value: number }; night: { value: number } }) {
-  s.uniforms.uRoads = { value: u.roads };
-  s.uniforms.uLights = { value: u.lights };
-  s.uniforms.uLightCount = u.lightCount;
-  s.uniforms.uWet = u.wet;
-  s.uniforms.uNightG = u.night;
+// 地面の材質に、アスファルト・歩道のタイル・白線を描く（反射はさせない）
+export function roadGround(s: THREE.WebGLProgramParametersWithUniforms, roads: THREE.Texture) {
+  s.uniforms.uRoads = { value: roads };
   s.fragmentShader = s.fragmentShader
     .replace(
       "#include <common>",
       `#include <common>
       uniform sampler2D uRoads;
-      uniform vec4 uLights[${MAX_LIGHTS}];
-      uniform int uLightCount;
-      uniform float uWet;
-      uniform float uNightG;
-      float wetMask = 0.0;
       float roadMask = 0.0;
-      float puddle = 0.0;
       ${NOISE2}`,
     )
     .replace(
@@ -231,70 +249,31 @@ export function wetGround(s: THREE.WebGLProgramParametersWithUniforms, u: { road
       `#include <map_fragment>
       vec4 rm = texture2D(uRoads, vMapUv);
       roadMask = rm.r;
-      float walk = rm.g * (1.0 - rm.r);
-      vec2 wp = vGPos.xz;
-      // アスファルト：細かい粒、ひび、つぎはぎ
-      float grain = n2(wp * 9.0) * 0.5 + n2(wp * 23.0) * 0.5;
-      float patchy = fbm(wp * 0.09);
-      float crack = smoothstep(0.03, 0.0, abs(fbm(wp * 0.22) - 0.5)) * smoothstep(0.45, 0.6, fbm(wp * 0.05 + 7.0));
-      vec3 asphalt = vec3(0.05, 0.052, 0.058) * (0.75 + grain * 0.5) * (0.8 + patchy * 0.5);
-      asphalt *= 1.0 - crack * 0.6;
-      // 歩道：タイル
-      vec2 tile = fract(wp / vec2(0.6, 0.3) + vec2(floor(wp.y / 0.3) * 0.5, 0.0));
-      float joint = smoothstep(0.0, 0.06, tile.x) * smoothstep(1.0, 0.94, tile.x) * smoothstep(0.0, 0.1, tile.y) * smoothstep(1.0, 0.9, tile.y);
-      vec3 paving = vec3(0.27, 0.25, 0.23) * (0.85 + h2(floor(wp / vec2(0.6, 0.3))) * 0.3) * mix(0.55, 1.0, joint);
-      // 白線（少しかすれる）
-      float paint = rm.b * roadMask * smoothstep(0.25, 0.6, n2(wp * 3.0) + 0.3);
-      vec3 ground = mix(diffuseColor.rgb, paving, walk);
-      ground = mix(ground, asphalt, roadMask);
-      ground = mix(ground, vec3(0.75), paint);
-      // 水たまり（道と歩道の上だけ）
-      float pz = fbm(wp * 0.07 + 11.0) + n2(wp * 0.6) * 0.08;
-      puddle = smoothstep(0.56, 0.6, pz) * max(roadMask, walk);
-      wetMask = uWet * max(roadMask, walk * 0.85);
-      ground *= mix(1.0, 0.55, wetMask);
-      ground = mix(ground, vec3(0.012, 0.014, 0.02), puddle * uWet);
-      diffuseColor.rgb = ground;`,
+      // 道と歩道のところだけ計算する（ほかの地面では何もしない）
+      if (rm.r + rm.g > 0.01) {
+        float walk = rm.g * (1.0 - rm.r);
+        vec2 wp = vGPos.xz;
+        // アスファルト：細かい粒、ひび、つぎはぎ
+        float grain = n2(wp * 9.0) * 0.5 + n2(wp * 23.0) * 0.5;
+        float patchy = n2(wp * 0.09) * 0.6 + n2(wp * 0.3) * 0.4;
+        float crack = smoothstep(0.03, 0.0, abs(n2(wp * 0.22) * 0.7 + n2(wp * 0.6) * 0.3 - 0.5)) * smoothstep(0.45, 0.6, n2(wp * 0.05 + 7.0));
+        vec3 asphalt = vec3(0.075, 0.077, 0.083) * (0.78 + grain * 0.45) * (0.85 + patchy * 0.35);
+        asphalt *= 1.0 - crack * 0.5;
+        // 歩道：タイル
+        vec2 tile = fract(wp / vec2(0.6, 0.3) + vec2(floor(wp.y / 0.3) * 0.5, 0.0));
+        float joint = smoothstep(0.0, 0.06, tile.x) * smoothstep(1.0, 0.94, tile.x) * smoothstep(0.0, 0.1, tile.y) * smoothstep(1.0, 0.9, tile.y);
+        vec3 paving = vec3(0.3, 0.28, 0.26) * (0.85 + h2(floor(wp / vec2(0.6, 0.3))) * 0.3) * mix(0.6, 1.0, joint);
+        // 白線（少しかすれる）
+        float paint = rm.b * roadMask * smoothstep(0.25, 0.6, n2(wp * 3.0) + 0.3);
+        vec3 ground = mix(diffuseColor.rgb, paving, walk);
+        ground = mix(ground, asphalt, roadMask);
+        diffuseColor.rgb = mix(ground, vec3(0.75), paint);
+      }`,
     )
     .replace(
       "#include <roughnessmap_fragment>",
       `#include <roughnessmap_fragment>
-      roughnessFactor = mix(roughnessFactor, mix(0.62, 0.22, uWet), max(roadMask, wetMask));
-      roughnessFactor = mix(roughnessFactor, 0.02, puddle * uWet);`,
-    )
-    .replace(
-      "#include <emissivemap_fragment>",
-      `#include <emissivemap_fragment>
-      {
-        // 街灯と車のライト：地面を照らす光だまりと、濡れた路面に縦に伸びる映り込み
-        vec3 V = normalize(cameraPosition - vGPos);
-        vec3 R = reflect(-V, vec3(0.0, 1.0, 0.0));
-        vec3 tv = normalize(vec3(V.x, 0.0, V.z) + 1e-4);
-        vec3 bv = cross(vec3(0.0, 1.0, 0.0), tv);
-        float camD = distance(cameraPosition, vGPos);
-        vec3 acc = vec3(0.0);
-        if (camD < 700.0) {
-          for (int i = 0; i < ${MAX_LIGHTS}; i++) {
-            if (i >= uLightCount) break;
-            vec4 lt = uLights[i];
-            // w：1 = 街灯、2 = 車の前、3 = 車の後ろ
-            vec3 lc = lt.w < 1.5 ? vec3(1.0, 0.62, 0.3) : (lt.w < 2.5 ? vec3(1.0, 0.92, 0.8) : vec3(1.0, 0.06, 0.03));
-            float lw = lt.w < 1.5 ? uNightG * 0.55 + 0.35 : 1.0;
-            vec3 Ld = lt.xyz - vGPos;
-            float d2 = dot(Ld, Ld);
-            float rad = lt.w < 1.5 ? 45.0 : (lt.w < 2.5 ? 50.0 : 6.0);
-            acc += lc * diffuseColor.rgb * (rad / (d2 + 6.0)) * lw * 2.2;
-            vec3 L = Ld * inversesqrt(d2);
-            vec3 D = R - L;
-            float along = dot(D, tv);
-            float across = dot(D, bv);
-            float sharp = mix(1.0, 6.0, puddle);
-            float streak = exp(-(across * across) * 1800.0 * sharp - (along * along + D.y * D.y) * 22.0 * sharp);
-            acc += lc * streak * (0.5 + 0.5 * max(roadMask, wetMask)) * uWet * lw * (lt.w < 1.5 ? 3.0 : 2.4) * max(roadMask, max(wetMask, puddle));
-          }
-        }
-        totalEmissiveRadiance += acc;
-      }`,
+      roughnessFactor = mix(roughnessFactor, 0.85, roadMask);`,
     );
 }
 
@@ -337,7 +316,7 @@ export function createLampMeshes(scene: THREE.Scene, lamps: THREE.Vector3[]) {
   const head = new THREE.BoxGeometry(0.9, 0.18, 0.4);
   head.translate(0.35, 6.5, 0);
   const poleMat = withFog(new THREE.MeshStandardMaterial({ color: 0x3a3d42, metalness: 0.6, roughness: 0.4 }));
-  const headMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.7, 0.4).multiplyScalar(6) });
+  const headMat = withFog(new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.7, 0.4).multiplyScalar(6) }));
   const poles = new THREE.InstancedMesh(pole, poleMat, lamps.length);
   const heads = new THREE.InstancedMesh(head, headMat, lamps.length);
   const m = new THREE.Matrix4();
@@ -350,7 +329,7 @@ export function createLampMeshes(scene: THREE.Scene, lamps: THREE.Vector3[]) {
   scene.add(poles, heads);
   return {
     setLevel(v: number) {
-      headMat.color.setRGB(1, 0.7, 0.4).multiplyScalar(2 + v * 14);
+      headMat.color.setRGB(1, 0.7, 0.4).multiplyScalar(1.5 + v * 4);
     },
     dispose() {
       for (const x of [pole, head, poleMat, headMat]) x.dispose();
@@ -374,17 +353,17 @@ export function createTraffic(scene: THREE.Scene, data: CampusData, heightAt: (x
   }
   routes.sort((a, b) => b.total - a.total);
   const body = new RoundedBoxGeometry(1, 1, 1, 2, 0.18);
-  const bodyMat = withFog(new THREE.MeshPhysicalMaterial({ roughness: 0.25, metalness: 0.4, clearcoat: 1, clearcoatRoughness: 0.08 }));
-  const glassMat = withFog(new THREE.MeshPhysicalMaterial({ color: 0x0b0f14, roughness: 0.05, metalness: 0.9 }));
-  const headMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.95, 0.85).multiplyScalar(8) });
-  const tailMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.05, 0.03).multiplyScalar(6) });
+  const bodyMat = withFog(new THREE.MeshPhysicalMaterial({ roughness: 0.25, metalness: 0.4, clearcoat: 1, clearcoatRoughness: 0.18 }));
+  const glassMat = withFog(new THREE.MeshPhysicalMaterial({ color: 0x0b0f14, roughness: 0.16, metalness: 0.9 }));
+  const headMat = withFog(new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.95, 0.85).multiplyScalar(8) }));
+  const tailMat = withFog(new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.05, 0.03).multiplyScalar(6) }));
   const lamp = new THREE.BoxGeometry(1, 1, 1);
   const n = routes.length ? count : 0;
   const bodies = new THREE.InstancedMesh(body, bodyMat, n);
   const cabins = new THREE.InstancedMesh(body, glassMat, n);
   const heads = new THREE.InstancedMesh(lamp, headMat, n * 2);
   const tails = new THREE.InstancedMesh(lamp, tailMat, n * 2);
-  bodies.castShadow = cabins.castShadow = true;
+  // 影は毎フレーム描き直さないので、動く車には影を付けない
   for (const im of [bodies, cabins, heads, tails]) {
     im.frustumCulled = false;
     scene.add(im);
@@ -416,9 +395,8 @@ export function createTraffic(scene: THREE.Scene, data: CampusData, heightAt: (x
     im.setMatrixAt(i, m);
   };
   return {
-    // 車の位置を進め、路面に映すライトを lights に書き込む
-    update(dt: number, lights: THREE.Vector4[], start: number) {
-      let li = start;
+    // 車の位置を進める
+    update(dt: number) {
       cars.forEach((c, i) => {
         c.s += c.v * dt * c.dir;
         if (c.s > c.r.total) {
@@ -453,12 +431,9 @@ export function createTraffic(scene: THREE.Scene, data: CampusData, heightAt: (x
           place(heads, j, x + fx * L * 0.5 + sx, g + 0.35 + H * 0.35, -(y + fy * L * 0.5 + sy), ang, 0.32, 0.14, 0.06);
           place(tails, j, x - fx * L * 0.5 + sx, g + 0.35 + H * 0.4, -(y - fy * L * 0.5 + sy), ang, 0.32, 0.14, 0.06);
         }
-        if (li < MAX_LIGHTS) lights[li++].set(x + fx * (L * 0.5 + 6), g + 0.8, -(y + fy * (L * 0.5 + 6)), 2);
-        if (li < MAX_LIGHTS) lights[li++].set(x - fx * L * 0.5, g + 0.7, -(y - fy * L * 0.5), 3);
       });
       for (const im of [bodies, cabins, heads, tails]) im.instanceMatrix.needsUpdate = true;
       if (bodies.instanceColor) bodies.instanceColor.needsUpdate = true;
-      return li;
     },
     dispose() {
       for (const x of [body, bodyMat, glassMat, headMat, tailMat, lamp]) x.dispose();

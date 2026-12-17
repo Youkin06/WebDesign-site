@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { LikeCount } from "@/components/like";
-import { MapFlags } from "@/components/map/map-flags";
+import { MapPreview } from "@/components/map/map-preview";
 import { NetaCard } from "@/components/neta-card";
 import { Reveal } from "@/components/reveal";
 import { SearchBar } from "@/components/search-bar";
@@ -103,11 +103,8 @@ export default function Home() {
           </Reveal>
           <Reveal delay={150} className="flex-1">
             <Link href="/map/" className="block border-[3px] border-ink bg-white shadow-hard transition-transform hover:-translate-y-1 hover:rotate-[0.5deg]">
-              <div className="relative">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/images/campus-map.svg" alt="SFCキャンパスのイラストマップ" className="w-full" />
-                <MapFlags />
-              </div>
+              {/* 3D のキャンパスマップで SFC の周りを一周した映像（つなぎ目なくループする） */}
+              <MapPreview />
             </Link>
           </Reveal>
         </div>
