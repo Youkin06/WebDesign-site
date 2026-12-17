@@ -56,6 +56,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="ja"
+      // ページを移るときは、なめらかスクロールを止めて一番上から表示する（Next.js 16 の仕様）
+      data-scroll-behavior="smooth"
       className={`${zenKaku.variable} ${delaGothic.variable} ${rocknroll.variable} ${yuseiMagic.variable} ${inter.variable} antialiased`}
     >
       <body className="flex min-h-dvh flex-col">
