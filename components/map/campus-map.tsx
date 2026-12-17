@@ -1,99 +1,52 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { NetaCard } from "@/components/neta-card";
-import { MapFlags } from "@/components/map/map-flags";
+import { Campus3D, type MapControl } from "@/components/map/campus-3d";
 import { allNeta } from "@/lib/neta";
 import { countOf, places } from "@/lib/places";
 
-// 番号一覧（Figma の順）。key があるものはネタのある建物
-const numbered: { label: string; key?: string }[] = [
-  { label: "Δ デルタ館" },
-  { label: "τ タウ館", key: "tau" },
-  { label: "Ψ サイ館" },
+// 番号一覧（Figma の順）。key があるものはネタのある建物、anchor は 3D の地図での位置（OSM の建物名）
+const numbered: { label: string; key?: string; anchor?: string }[] = [
+  { label: "Δ デルタ館", anchor: "Δ館" },
+  { label: "τ タウ館", key: "tau", anchor: "τ館" },
+  { label: "Ψ サイ館", anchor: "Ψ館" },
   { label: "クラブハウス棟" },
-  { label: "Φ フィー館" },
+  { label: "Φ フィー館", anchor: "Φ館" },
   { label: "大学グラウンド" },
-  { label: "Σ シグマ館" },
-  { label: "κ カッパ館" },
-  { label: "ι イオタ館" },
-  { label: "ε エプシロン館" },
-  { label: "ο オミクロン館" },
-  { label: "Λ ラムダ館", key: "lambda" },
-  { label: "Γ ガンマ館（体育館）", key: "gamma" },
-  { label: "Μ ミュー館（メディアセンター）", key: "mu" },
-  { label: "Θ シータ館" },
+  { label: "Σ シグマ館", anchor: "Σ館" },
+  { label: "κ カッパ館", anchor: "κ館" },
+  { label: "ι イオタ館", anchor: "ι館" },
+  { label: "ε エプシロン館", anchor: "ε館" },
+  { label: "ο オミクロン館", anchor: "ο館" },
+  { label: "Λ ラムダ館", key: "lambda", anchor: "λ館" },
+  { label: "Γ ガンマ館（体育館）", key: "gamma", anchor: "Γ館" },
+  { label: "Μ ミュー館（メディアセンター）", key: "mu", anchor: "Μ館" },
+  { label: "Θ シータ館", anchor: "Θ館" },
   { label: "Η イータヴィレッジ（ソルト・ハウス）", key: "eta" },
-  { label: "学生ラウンジ" },
-  { label: "ガリバー池（鴨池）" },
-  { label: "Ω オメガ館" },
-  { label: "Α アルファ館" },
-  { label: "バス停（慶応大学本館前）" },
-  { label: "β ベータヴィレッジ" },
-  { label: "Ζ ゼータ館" },
+  { label: "学生ラウンジ", anchor: "学生ラウンジ" },
+  { label: "ガリバー池（鴨池）", anchor: "ガリバー池" },
+  { label: "Ω オメガ館", anchor: "Ω館" },
+  { label: "Α アルファ館", anchor: "A館" },
+  { label: "バス停（慶応大学本館前）", anchor: "慶応大学本館前" },
+  { label: "β ベータヴィレッジ", anchor: "β" },
+  { label: "Ζ ゼータ館", anchor: "Ζ館" },
   { label: "ν ニュー棟" },
 ];
 
 export function CampusMap({ svg, dotFont }: { svg: string; dotFont: string }) {
   const [selected, setSelected] = useState("gamma");
-  const mapRef = useRef<HTMLDivElement>(null);
+  const control = useRef<MapControl>(null);
   const place = places.find((p) => p.key === selected)!;
   const list = allNeta.filter((n) => n.place === selected);
-
-  // 地図の建物を押せるようにする
-  useEffect(() => {
-    const root = mapRef.current;
-    if (!root) return;
-    const cleanups: (() => void)[] = [];
-    for (const p of places.filter((x) => x.spot)) {
-      const el = root.querySelector<SVGGElement>(`[id="建物/${p.key}"]`);
-      if (!el) continue;
-      el.classList.add("map-building");
-      el.setAttribute("role", "button");
-      el.setAttribute("tabindex", "0");
-      el.setAttribute("aria-label", `${p.label}のネタを見る`);
-      const pick = () => setSelected(p.key);
-      const onKey = (e: KeyboardEvent) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          pick();
-        }
-      };
-      el.addEventListener("click", pick);
-      el.addEventListener("keydown", onKey);
-      cleanups.push(() => {
-        el.removeEventListener("click", pick);
-        el.removeEventListener("keydown", onKey);
-      });
-    }
-    return () => cleanups.forEach((f) => f());
-  }, []);
-
-  // 選んだ建物に印を付ける
-  useEffect(() => {
-    const root = mapRef.current;
-    if (!root) return;
-    root.querySelectorAll(".map-building").forEach((el) => {
-      el.classList.toggle("is-selected", el.id === `建物/${selected}`);
-    });
-  }, [selected]);
+  const spots = numbered.map((b, i) => ({ no: i + 1, short: b.label.split(/[ （]/)[0], anchor: b.anchor }));
 
   return (
     <div className="mx-auto flex max-w-[1152px] flex-col gap-[22px] px-4 pb-16 md:flex-row md:items-start">
-      <style>{`
-        .map-building { cursor: pointer; transition: transform .25s cubic-bezier(.34,1.56,.64,1), filter .25s; transform-box: fill-box; transform-origin: 50% 100%; outline: none; }
-        .map-building:hover, .map-building:focus-visible { transform: translateY(-6px); filter: brightness(1.08) drop-shadow(0 6px 0 rgba(0,0,0,.25)); }
-        .map-building.is-selected { filter: brightness(1.05) drop-shadow(0 0 6px #ffd52e) drop-shadow(0 6px 0 rgba(0,0,0,.25)); animation: building-bob 1.4s ease-in-out infinite; }
-        @keyframes building-bob { 0%,100% { transform: translateY(-4px); } 50% { transform: translateY(-10px); } }
-        @media (prefers-reduced-motion: reduce) { .map-building.is-selected { animation: none; } }
-        .map-svg svg { width: 100%; height: auto; display: block; }
-      `}</style>
+      <style>{`.map-svg svg { width: 100%; height: auto; display: block; }`}</style>
 
       <div className="flex min-w-0 flex-col gap-3.5 md:w-[672px] md:shrink-0">
-        <div className="relative border-[3px] border-ink bg-white shadow-hard">
-          <div ref={mapRef} className="map-svg" dangerouslySetInnerHTML={{ __html: svg }} />
-          <MapFlags />
-        </div>
+        <Campus3D selected={selected} onSelect={setSelected} spots={spots} fallbackSvg={svg} control={control} />
 
         <div className="flex flex-wrap gap-2">
           {places.map((p) => {
@@ -135,6 +88,14 @@ export function CampusMap({ svg, dotFont }: { svg: string; dotFont: string }) {
                   >
                     {inner}
                   </button>
+                ) : b.anchor ? (
+                  <button
+                    type="button"
+                    onClick={() => control.current?.focus(b.anchor!)}
+                    className="flex w-full items-center gap-2 px-1.5 py-[3px] text-left text-[13px] transition-colors hover:bg-white/15"
+                  >
+                    {inner}
+                  </button>
                 ) : (
                   <span className="flex items-center gap-2 px-1.5 py-[3px] text-[13px]">{inner}</span>
                 )}
@@ -144,7 +105,7 @@ export function CampusMap({ svg, dotFont }: { svg: string; dotFont: string }) {
         </ol>
 
         <p className="text-xs font-bold text-muted">
-          建物を押すと、右の欄にその場所のネタが出ます。地図にない場所（メディアセンターなど）のネタは上のボタンから見られます。
+          黄色い建物や赤い旗を押すと、右の欄にその場所のネタが出ます。下の番号を押すと、地図がその建物に寄ります。地図で押せない場所のネタは上のボタンから見られます。
         </p>
       </div>
 
