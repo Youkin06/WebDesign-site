@@ -1,0 +1,708 @@
+<title>修正依頼ボード</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">
+<style>
+  /* 1列のカードの束。上に「依頼を書く」と絞り込み、下に依頼カード。色はサイトのテーマカラーに合わせる */
+  :root {
+    --bg: #EEF2F7;
+    --surface: #FFFFFF;
+    --ink: #222222;
+    --muted: #5A6677;
+    --line: #D4DCE7;
+    --navy: #1F3A5F;
+    --on-navy: #FFFFFF;
+    --yellow: #FFD84D;
+    --on-yellow: #1F3A5F;
+    --st-new-bg: #FFF2B8; --st-new-fg: #6B5200;
+    --st-issued-bg: #DCE8F7; --st-issued-fg: #1F3A5F;
+    --st-done-bg: #DDF1E3; --st-done-fg: #1E5B34;
+    --st-skipped-bg: #E6E8EC; --st-skipped-fg: #4B5361;
+    --danger: #B42318;
+    --focus: #2F6FD0;
+    --font: "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+    --radius: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #101823; --surface: #182435; --ink: #E7ECF3; --muted: #9AA8BB; --line: #2A3A50;
+      --navy: #9DBBE3; --on-navy: #101823; --yellow: #FFD84D; --on-yellow: #1F3A5F;
+      --st-new-bg: #4A3D0E; --st-new-fg: #FFE58A;
+      --st-issued-bg: #1E3352; --st-issued-fg: #B9D0F0;
+      --st-done-bg: #173A26; --st-done-fg: #A6DDB7;
+      --st-skipped-bg: #2A313C; --st-skipped-fg: #B5BDC9;
+      --danger: #FF8A80; --focus: #7FB0FF;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #101823; --surface: #182435; --ink: #E7ECF3; --muted: #9AA8BB; --line: #2A3A50;
+    --navy: #9DBBE3; --on-navy: #101823; --yellow: #FFD84D; --on-yellow: #1F3A5F;
+    --st-new-bg: #4A3D0E; --st-new-fg: #FFE58A;
+    --st-issued-bg: #1E3352; --st-issued-fg: #B9D0F0;
+    --st-done-bg: #173A26; --st-done-fg: #A6DDB7;
+    --st-skipped-bg: #2A313C; --st-skipped-fg: #B5BDC9;
+    --danger: #FF8A80; --focus: #7FB0FF;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font-family: var(--font); font-size: 15px; line-height: 1.7;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 20px 48px;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .wrap > *, .filters > * { min-width: 0; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+  /* ヘッダー */
+  header { display: grid; gap: 12px; }
+  .eyebrow { font-size: 12px; letter-spacing: .08em; color: var(--muted); margin: 0; }
+  h1 { font-size: 26px; line-height: 1.3; margin: 0; color: var(--navy); text-wrap: balance; }
+  .steps { display: flex; flex-wrap: wrap; gap: 6px 4px; align-items: center; margin: 0; padding: 0; list-style: none; font-size: 13px; color: var(--muted); }
+  .steps li { display: flex; align-items: center; gap: 4px; }
+  .steps li + li::before { content: "→"; margin-right: 4px; color: var(--line); }
+  .steps b { color: var(--ink); font-weight: 700; }
+
+  .btn {
+    min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid transparent;
+    font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn-primary { background: var(--yellow); color: var(--on-yellow); box-shadow: 0 2px 0 rgba(31,58,95,.25); }
+  .btn-primary:hover { filter: brightness(.97); }
+  .btn-primary:active { transform: translateY(1px); box-shadow: none; }
+  .btn-ghost { background: transparent; border-color: var(--line); color: var(--ink); }
+  .btn-ghost:hover { background: var(--surface); }
+  .btn-danger { background: transparent; border-color: var(--danger); color: var(--danger); }
+  .btn[disabled] { opacity: .5; cursor: not-allowed; }
+  .add-btn { width: 100%; min-height: 52px; font-size: 16px; }
+
+  /* 絞り込み */
+  .filters { display: grid; gap: 10px; }
+  .tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+  .tab {
+    flex: none; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line);
+    background: var(--surface); cursor: pointer; font-size: 14px; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .tab[aria-pressed="true"] { background: var(--navy); color: var(--on-navy); border-color: var(--navy); }
+  .tab .n { font-variant-numeric: tabular-nums; font-size: 12px; opacity: .8; }
+  .page-filter { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+  .page-filter select { min-height: 40px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); padding: 0 10px; color: var(--ink); max-width: 100%; }
+
+  .notice { font-size: 13px; color: var(--muted); margin: 0; }
+  .notice.warn { color: var(--danger); }
+
+  /* カード */
+  .list { display: grid; gap: 12px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 16px; display: grid; gap: 10px; min-width: 0;
+  }
+  .card-top { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .chip { font-size: 12px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+  .chip.page { color: var(--navy); border-color: var(--navy); font-weight: 700; }
+  .pill { font-size: 12px; padding: 2px 10px; border-radius: 999px; font-weight: 700; margin-left: auto; white-space: nowrap; }
+  .pill.new { background: var(--st-new-bg); color: var(--st-new-fg); }
+  .pill.issued { background: var(--st-issued-bg); color: var(--st-issued-fg); }
+  .pill.done { background: var(--st-done-bg); color: var(--st-done-fg); }
+  .pill.skipped { background: var(--st-skipped-bg); color: var(--st-skipped-fg); }
+  .wish { font-size: 17px; font-weight: 700; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .rows { display: grid; gap: 4px; margin: 0; }
+  .rows div { display: grid; grid-template-columns: 4.5em 1fr; gap: 8px; font-size: 14px; }
+  .rows dt { color: var(--muted); }
+  .rows dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }
+  .rows a { color: var(--navy); }
+  .shot { display: block; padding: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--bg); cursor: zoom-in; max-width: 260px; }
+  .shot img { display: block; width: 100%; height: auto; max-height: 200px; object-fit: cover; object-position: top; }
+  .card-foot { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; font-size: 13px; color: var(--muted); }
+  .who { display: inline-flex; align-items: center; gap: 6px; }
+  .who img { width: 20px; height: 20px; border-radius: 50%; }
+  .card-foot .spacer { flex: 1; }
+  .link-btn { background: none; border: none; padding: 8px 4px; min-height: 36px; color: var(--navy); cursor: pointer; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+  .link-btn.danger { color: var(--danger); }
+  .issue-link { color: var(--navy); font-weight: 700; }
+
+  .manage { border-top: 1px dashed var(--line); padding-top: 10px; }
+  .manage summary { cursor: pointer; font-size: 13px; color: var(--muted); min-height: 32px; display: flex; align-items: center; }
+  .manage-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; font-size: 14px; }
+  .manage-row select, .manage-row input { min-height: 40px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); padding: 0 10px; }
+  .manage-row input { width: 7em; }
+
+  .empty { text-align: center; padding: 36px 16px; border: 2px dashed var(--line); border-radius: var(--radius); color: var(--muted); display: grid; gap: 6px; }
+  .empty strong { color: var(--ink); font-size: 16px; }
+
+  /* 入力フォーム（スマホでは下から出るシート） */
+  dialog {
+    border: none; padding: 0; background: var(--surface); color: var(--ink);
+    width: min(640px, 100%); max-width: 100%; max-height: min(92dvh, 900px);
+    border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,.3);
+  }
+  dialog::backdrop { background: rgba(16,24,35,.55); }
+  @media (max-width: 560px) {
+    dialog { margin: auto 0 0; width: 100%; border-radius: 16px 16px 0 0; max-height: 94dvh; }
+  }
+  .sheet { display: grid; grid-template-rows: auto 1fr auto; max-height: inherit; }
+  .sheet-head { display: flex; align-items: center; gap: 8px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+  .sheet-head h2 { font-size: 18px; margin: 0; flex: 1; color: var(--navy); }
+  .icon-btn { width: 44px; height: 44px; border-radius: 50%; border: none; background: transparent; font-size: 22px; cursor: pointer; color: var(--muted); }
+  .sheet-body { overflow-y: auto; padding: 16px; display: grid; gap: 20px; }
+  .sheet-foot { padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); display: flex; gap: 8px; justify-content: flex-end; align-items: center; }
+  .sheet-foot .msg { flex: 1; font-size: 13px; color: var(--danger); }
+
+  fieldset { border: none; margin: 0; padding: 0; display: grid; gap: 8px; min-width: 0; }
+  legend, .label { font-weight: 700; font-size: 14px; padding: 0; margin-bottom: 8px; }
+  .label { display: block; margin-bottom: 0; }
+  .req { color: var(--danger); font-size: 12px; margin-left: 4px; font-weight: 400; }
+  .hint { font-size: 12px; color: var(--muted); margin: 0; }
+  .field { display: grid; gap: 6px; }
+  .field input[type="text"], .field input[type="url"], .field textarea {
+    width: 100%; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); padding: 10px 12px; min-height: 44px;
+  }
+  .field textarea { resize: vertical; min-height: 84px; }
+  .choices { display: flex; flex-wrap: wrap; gap: 8px; }
+  .choice { position: relative; }
+  .choice input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .choice span {
+    display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--bg); font-size: 14px; cursor: pointer;
+  }
+  .choice input:checked + span { background: var(--navy); color: var(--on-navy); border-color: var(--navy); }
+  .choice input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .drop {
+    border: 2px dashed var(--line); border-radius: 10px; padding: 14px; display: grid; gap: 8px; justify-items: start;
+    background: var(--bg);
+  }
+  .drop.over { border-color: var(--navy); }
+  .drop img { max-height: 180px; width: auto; border-radius: 6px; border: 1px solid var(--line); }
+  .field-error { border-color: var(--danger) !important; }
+
+  .lightbox { width: min(1000px, 100%); background: var(--surface); }
+  .lightbox img { display: block; width: 100%; height: auto; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .card { animation: in .25s ease-out both; }
+    @keyframes in { from { transform: translateY(4px); } to { transform: none; } }
+  }
+</style>
+
+<div class="wrap">
+  <header>
+    <p class="eyebrow">SFC学費回収サイト ／ A班</p>
+    <h1>修正依頼ボード</h1>
+    <ol class="steps">
+      <li><b>サイトを見る</b></li>
+      <li><b>直したいところを書く</b></li>
+      <li>エンジニアがまとめて issue にして直す</li>
+    </ol>
+    <button class="btn btn-primary add-btn" id="add-btn" type="button" disabled>＋ 依頼を書く</button>
+    <p class="notice" id="conn-note">読み込み中…</p>
+  </header>
+
+  <section class="filters" aria-label="絞り込み">
+    <div class="tabs" id="tabs" role="group" aria-label="状態"></div>
+    <label class="page-filter">ページ
+      <select id="page-filter"></select>
+    </label>
+  </section>
+
+  <section class="list" id="list" aria-live="polite"></section>
+</div>
+
+<dialog id="form-dialog" aria-labelledby="form-title">
+  <form class="sheet" id="req-form" novalidate>
+    <div class="sheet-head">
+      <h2 id="form-title">修正の依頼を書く</h2>
+      <button class="icon-btn" type="button" id="form-close" aria-label="閉じる">×</button>
+    </div>
+    <div class="sheet-body">
+      <fieldset>
+        <legend>どのページ？<span class="req">必須</span></legend>
+        <div class="choices" id="f-pages"></div>
+      </fieldset>
+      <div class="field" id="f-neta-wrap" hidden>
+        <label class="label" for="f-neta">どのネタの詳細ページ？</label>
+        <input type="text" id="f-neta" placeholder="例：ジム">
+      </div>
+      <div class="field">
+        <label class="label" for="f-place">ページのどこ？</label>
+        <input type="text" id="f-place" placeholder="例：いちばん上の大きな数字の下の説明文">
+      </div>
+      <div class="field">
+        <label class="label" for="f-current">今どうなっている？</label>
+        <textarea id="f-current" rows="2" placeholder="例：「1日あたり約4,300円」の文字が小さくて読みにくい"></textarea>
+      </div>
+      <div class="field">
+        <label class="label" for="f-wish">どうしたい？<span class="req">必須</span></label>
+        <textarea id="f-wish" rows="3" placeholder="例：数字をもっと大きくして、黄色で目立たせたい"></textarea>
+      </div>
+      <fieldset>
+        <legend>種類</legend>
+        <div class="choices" id="f-kinds"></div>
+      </fieldset>
+      <div class="field" id="f-source-wrap" hidden>
+        <label class="label" for="f-source">出典の URL<span class="req">事実の訂正では必須</span></label>
+        <input type="url" id="f-source" inputmode="url" placeholder="https://www.keio.ac.jp/...">
+        <p class="hint">数字や条件は、大学の公式情報で確かめたものだけ載せます。</p>
+      </div>
+      <div class="field">
+        <span class="label">スクリーンショット</span>
+        <div class="drop" id="drop">
+          <p class="hint" id="drop-hint">画像を選ぶか、ここに貼り付け（⌘V / Ctrl+V）・ドラッグしてください。</p>
+          <img id="shot-preview" alt="添付するスクリーンショット" hidden>
+          <div class="choices">
+            <label class="btn btn-ghost" for="f-shot" id="shot-pick">画像を選ぶ</label>
+            <button class="btn btn-ghost" type="button" id="shot-clear" hidden>画像を外す</button>
+          </div>
+          <input type="file" id="f-shot" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+        </div>
+      </div>
+    </div>
+    <div class="sheet-foot">
+      <span class="msg" id="form-msg" role="alert"></span>
+      <button class="btn btn-ghost" type="button" id="form-cancel">やめる</button>
+      <button class="btn btn-primary" type="submit" id="form-submit">送る</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="lightbox" class="lightbox" aria-label="スクリーンショット">
+  <div class="sheet-head">
+    <h2>スクリーンショット</h2>
+    <button class="icon-btn" type="button" id="lightbox-close" aria-label="閉じる">×</button>
+  </div>
+  <img id="lightbox-img" alt="依頼に付いたスクリーンショット">
+</dialog>
+
+<script>
+(() => {
+  const REPO_ISSUES = "https://github.com/Youkin06/WebDesign-site/issues/";
+  const PAGES = ["トップ", "項目一覧", "項目詳細", "回収プラン", "このサイトについて", "全体（ヘッダー・フッター）", "その他"];
+  const KINDS = [
+    { v: "text", l: "文章" },
+    { v: "look", l: "見た目" },
+    { v: "fact", l: "事実の訂正" },
+    { v: "other", l: "その他" },
+  ];
+  const STATUSES = [
+    { v: "new", l: "未対応" },
+    { v: "issued", l: "issue化済み" },
+    { v: "done", l: "対応済み" },
+    { v: "skipped", l: "見送り" },
+  ];
+  const DRAFT_KEY = "request-board-draft";
+
+  const $ = (id) => document.getElementById(id);
+  const state = {
+    docs: [],
+    loaded: false,
+    filterStatus: "new",
+    filterPage: "all",
+    me: null,
+    isOwner: false,
+    canEdit: false,
+    readOnly: false,
+    editingId: null,
+    shotFile: null,
+    keepShotId: null,
+  };
+  let db = null, user = null, assets = null;
+  const cardCache = new Map();
+
+  function h(tag, props, ...kids) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(props || {})) {
+      if (v == null || v === false) continue;
+      if (k === "class") el.className = v;
+      else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? "" : v);
+    }
+    for (const kid of kids.flat()) {
+      if (kid == null || kid === false) continue;
+      el.append(kid instanceof Node ? kid : String(kid));
+    }
+    return el;
+  }
+  const kindLabel = (v) => (KINDS.find((k) => k.v === v) || {}).l || "";
+  const statusLabel = (v) => (STATUSES.find((s) => s.v === v) || STATUSES[0]).l;
+  const safeUrl = (u) => (typeof u === "string" && /^https:\/\//i.test(u) ? u : null);
+
+  function fmtTime(ms) {
+    if (!ms) return "";
+    const diff = Date.now() - ms;
+    if (diff < 60e3) return "たった今";
+    if (diff < 3600e3) return Math.floor(diff / 60e3) + "分前";
+    if (diff < 86400e3) return Math.floor(diff / 3600e3) + "時間前";
+    const d = new Date(ms);
+    return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+  }
+
+  // ---------- 絞り込み ----------
+  function renderFilters() {
+    const counts = { all: state.docs.length };
+    for (const s of STATUSES) counts[s.v] = 0;
+    for (const d of state.docs) counts[d.data.status || "new"] = (counts[d.data.status || "new"] || 0) + 1;
+    const tabs = $("tabs");
+    tabs.replaceChildren(
+      ...[...STATUSES, { v: "all", l: "すべて" }].map((s) =>
+        h("button", {
+          type: "button", class: "tab", "aria-pressed": String(state.filterStatus === s.v),
+          onclick: () => { state.filterStatus = s.v; render(); },
+        }, s.l, h("span", { class: "n" }, counts[s.v] || 0))
+      )
+    );
+    const sel = $("page-filter");
+    if (!sel.options.length) {
+      sel.append(h("option", { value: "all" }, "すべて"), ...PAGES.map((p) => h("option", { value: p }, p)));
+      sel.addEventListener("change", () => { state.filterPage = sel.value; render(); });
+    }
+  }
+
+  // ---------- カード ----------
+  function buildCard(id, d) {
+    const status = d.status || "new";
+    const pageText = d.page === "項目詳細" && d.neta ? `項目詳細：${d.neta}` : d.page || "ページ未指定";
+    const rows = [];
+    if (d.place) rows.push(["場所", d.place]);
+    if (d.current) rows.push(["今", d.current]);
+    const src = safeUrl(d.source);
+    if (d.source) rows.push(["出典", src ? h("a", { href: src, target: "_blank", rel: "noopener" }, src) : d.source]);
+
+    const isMine = state.me && d.author === state.me;
+    const foot = h("div", { class: "card-foot" },
+      h("span", { class: "who", "data-uid": d.author || "" }, h("span", { class: "who-name" }, "…")),
+      h("span", {}, fmtTime(d.createdAt)),
+      d.issue ? h("a", { class: "issue-link", href: REPO_ISSUES + d.issue, target: "_blank", rel: "noopener" }, "#" + d.issue) : null,
+      h("span", { class: "spacer" }),
+      !state.readOnly && (isMine || state.isOwner) && status === "new"
+        ? h("button", { type: "button", class: "link-btn", onclick: () => openForm(id, d) }, "直す") : null,
+      !state.readOnly && (isMine || state.isOwner) ? deleteButton(id, d) : null,
+    );
+
+    const card = h("article", { class: "card" },
+      h("div", { class: "card-top" },
+        h("span", { class: "chip page" }, pageText),
+        d.kind ? h("span", { class: "chip" }, kindLabel(d.kind)) : null,
+        h("span", { class: "pill " + status }, statusLabel(status)),
+      ),
+      h("p", { class: "wish" }, d.wish || ""),
+      rows.length ? h("dl", { class: "rows" }, rows.map(([k, v]) => h("div", {}, h("dt", {}, k), h("dd", {}, v)))) : null,
+      d.shot ? h("button", { type: "button", class: "shot", "aria-label": "スクリーンショットを大きく見る", onclick: () => openLightbox(d.shot) },
+        h("img", { src: "/_blob/" + d.shot, alt: "スクリーンショット", loading: "lazy", onerror: (e) => { e.target.closest(".shot").hidden = true; } })) : null,
+      foot,
+      state.canEdit && !state.readOnly ? manageBlock(id, d) : null,
+    );
+    return card;
+  }
+
+  function deleteButton(id, d) {
+    const btn = h("button", { type: "button", class: "link-btn danger" }, "削除");
+    let armed = false, timer = null;
+    btn.addEventListener("click", async () => {
+      if (!armed) {
+        armed = true; btn.textContent = "本当に削除する";
+        timer = setTimeout(() => { armed = false; btn.textContent = "削除"; }, 4000);
+        return;
+      }
+      clearTimeout(timer);
+      btn.disabled = true;
+      try {
+        await db.collection("requests").doc(id).delete();
+        if (d.shot && assets) assets.delete(d.shot).catch(() => {});
+      } catch (e) {
+        btn.disabled = false; btn.textContent = "削除できませんでした";
+      }
+    });
+    return btn;
+  }
+
+  function manageBlock(id, d) {
+    const sel = h("select", { "aria-label": "状態" }, STATUSES.map((s) => h("option", { value: s.v }, s.l)));
+    sel.value = d.status || "new";
+    const num = h("input", { type: "text", inputmode: "numeric", placeholder: "issue 番号", "aria-label": "issue 番号", value: d.issue ? String(d.issue) : "" });
+    const save = async (patch) => {
+      try { await db.collection("requests").doc(id).update({ ...patch, updatedAt: Date.now() }); }
+      catch (e) { setNote("保存できませんでした。もう一度試してください。", true); }
+    };
+    sel.addEventListener("change", () => save({ status: sel.value }));
+    num.addEventListener("change", () => {
+      const n = parseInt(num.value.replace(/[^0-9]/g, ""), 10);
+      const patch = { issue: Number.isFinite(n) ? n : null };
+      if (Number.isFinite(n) && (d.status || "new") === "new") patch.status = "issued";
+      save(patch);
+    });
+    return h("details", { class: "manage" },
+      h("summary", {}, "状態を変える（エンジニア用）"),
+      h("div", { class: "manage-row" }, sel, num),
+    );
+  }
+
+  function render() {
+    renderFilters();
+    const list = $("list");
+    const visible = state.docs.filter((x) =>
+      (state.filterStatus === "all" || (x.data.status || "new") === state.filterStatus) &&
+      (state.filterPage === "all" || x.data.page === state.filterPage)
+    );
+
+    if (!state.loaded && !state.docs.length) {
+      list.replaceChildren(h("div", { class: "empty" }, h("strong", {}, "依頼を読み込んでいます"), "少し待ってください。"));
+      return;
+    }
+    if (!visible.length) {
+      const none = !state.docs.length;
+      list.replaceChildren(h("div", { class: "empty" },
+        h("strong", {}, none ? "まだ依頼はありません" : "この条件の依頼はありません"),
+        none ? "サイトを見て気になったところを、上の「＋ 依頼を書く」から送ってください。" : "上の絞り込みを変えてみてください。",
+      ));
+      cardCache.clear();
+      return;
+    }
+
+    // 変わったカードだけ作り直す（入力中の欄を消さないため）
+    const keep = new Set();
+    const els = visible.map(({ id, data }) => {
+      keep.add(id);
+      const c = cardCache.get(id);
+      if (c && c.data === data) return c.el;
+      const el = buildCard(id, data);
+      if (c) c.el.replaceWith(el);
+      cardCache.set(id, { data, el });
+      return el;
+    });
+    for (const [id, c] of cardCache) if (!keep.has(id)) { c.el.remove(); cardCache.delete(id); }
+    [...list.children].forEach((ch) => { if (!ch.classList.contains("card")) ch.remove(); });
+    els.forEach((el, i) => { if (list.children[i] !== el) list.insertBefore(el, list.children[i] || null); });
+    resolveNames();
+  }
+
+  async function resolveNames() {
+    const spans = [...document.querySelectorAll(".who[data-uid]")];
+    const ids = [...new Set(spans.map((s) => s.dataset.uid).filter(Boolean))];
+    let ps = {};
+    if (user && ids.length) { try { ps = await user.profiles(ids); } catch (e) { ps = {}; } }
+    for (const s of spans) {
+      const p = ps[s.dataset.uid];
+      const nameEl = s.querySelector(".who-name");
+      if (!s.querySelector("img") && p && p.avatarUrl) s.prepend(h("img", { src: p.avatarUrl, alt: "" }));
+      nameEl.textContent = (p && p.isMe) ? "あなた" : ((p && p.name) || "メンバー");
+    }
+  }
+
+  function setNote(text, warn) {
+    const n = $("conn-note");
+    n.textContent = text; n.classList.toggle("warn", !!warn); n.hidden = !text;
+  }
+
+  // ---------- 入力フォーム ----------
+  function buildChoices() {
+    $("f-pages").replaceChildren(...PAGES.map((p) =>
+      h("label", { class: "choice" }, h("input", { type: "radio", name: "page", value: p }), h("span", {}, p))));
+    $("f-kinds").replaceChildren(...KINDS.map((k) =>
+      h("label", { class: "choice" }, h("input", { type: "radio", name: "kind", value: k.v }), h("span", {}, k.l))));
+    $("req-form").addEventListener("change", (e) => {
+      if (e.target.name === "page" || e.target.name === "kind") syncConditional();
+      saveDraft();
+    });
+    $("req-form").addEventListener("input", saveDraft);
+  }
+  const radioVal = (name) => (document.querySelector(`input[name="${name}"]:checked`) || {}).value || "";
+  const setRadio = (name, v) => document.querySelectorAll(`input[name="${name}"]`).forEach((r) => { r.checked = r.value === v; });
+
+  function syncConditional() {
+    $("f-neta-wrap").hidden = radioVal("page") !== "項目詳細";
+    $("f-source-wrap").hidden = radioVal("kind") !== "fact";
+  }
+
+  function formValues() {
+    return {
+      page: radioVal("page"),
+      neta: $("f-neta").value.trim(),
+      place: $("f-place").value.trim(),
+      current: $("f-current").value.trim(),
+      wish: $("f-wish").value.trim(),
+      kind: radioVal("kind"),
+      source: $("f-source").value.trim(),
+    };
+  }
+  function fillForm(v) {
+    setRadio("page", v.page || ""); setRadio("kind", v.kind || "");
+    $("f-neta").value = v.neta || ""; $("f-place").value = v.place || "";
+    $("f-current").value = v.current || ""; $("f-wish").value = v.wish || "";
+    $("f-source").value = v.source || "";
+    syncConditional();
+  }
+  function saveDraft() {
+    if (state.editingId) return;
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify(formValues())); } catch (e) {}
+  }
+  function loadDraft() {
+    try { return JSON.parse(localStorage.getItem(DRAFT_KEY) || "null"); } catch (e) { return null; }
+  }
+  function clearDraft() { try { localStorage.removeItem(DRAFT_KEY); } catch (e) {} }
+
+  function setShot(file, existingId) {
+    state.shotFile = file || null;
+    state.keepShotId = existingId || null;
+    const img = $("shot-preview");
+    if (img.dataset.blob) { URL.revokeObjectURL(img.dataset.blob); delete img.dataset.blob; }
+    if (file) { const u = URL.createObjectURL(file); img.src = u; img.dataset.blob = u; }
+    else if (existingId) img.src = "/_blob/" + existingId;
+    img.hidden = !(file || existingId);
+    $("shot-clear").hidden = img.hidden;
+    $("shot-pick").textContent = img.hidden ? "画像を選ぶ" : "別の画像にする";
+  }
+
+  function openForm(id, d) {
+    state.editingId = id || null;
+    $("form-title").textContent = id ? "依頼を直す" : "修正の依頼を書く";
+    $("form-submit").textContent = id ? "保存する" : "送る";
+    $("form-msg").textContent = "";
+    document.querySelectorAll(".field-error").forEach((e) => e.classList.remove("field-error"));
+    fillForm(id ? d : (loadDraft() || {}));
+    setShot(null, id ? d.shot : null);
+    const canUpload = !!assets;
+    $("drop").closest(".field").hidden = !canUpload && !(id && d.shot);
+    $("shot-pick").hidden = !canUpload;
+    $("form-dialog").showModal();
+  }
+  function closeForm() { $("form-dialog").close(); }
+
+  async function submitForm(e) {
+    e.preventDefault();
+    const v = formValues();
+    const msg = $("form-msg");
+    document.querySelectorAll(".field-error").forEach((x) => x.classList.remove("field-error"));
+    const errors = [];
+    if (!v.page) { errors.push("ページを選んでください"); $("f-pages").classList.add("field-error"); }
+    if (!v.wish) { errors.push("「どうしたい？」を書いてください"); $("f-wish").classList.add("field-error"); }
+    if (v.kind === "fact" && !safeUrl(v.source)) { errors.push("出典の URL（https:// から）を入れてください"); $("f-source").classList.add("field-error"); }
+    if (errors.length) { msg.textContent = errors.join("。") + "。"; return; }
+    if (v.page !== "項目詳細") v.neta = "";
+    if (v.kind !== "fact" && !v.source) v.source = "";
+
+    const btn = $("form-submit");
+    btn.disabled = true; msg.textContent = "";
+    try {
+      let shot = state.keepShotId || null;
+      if (state.shotFile && assets) {
+        btn.textContent = "画像を送っています…";
+        const up = await assets.upload(state.shotFile, state.shotFile.type ? undefined : { type: "image/png" });
+        shot = up.id;
+      }
+      btn.textContent = "保存しています…";
+      const col = db.collection("requests");
+      if (state.editingId) {
+        const prev = state.docs.find((x) => x.id === state.editingId);
+        const old = prev ? prev.data : {};
+        await col.doc(state.editingId).update({ ...v, shot, updatedAt: Date.now() });
+        if (old.shot && old.shot !== shot && assets) assets.delete(old.shot).catch(() => {});
+      } else {
+        await col.doc().set({ ...v, shot, status: "new", issue: null, author: state.me, createdAt: Date.now(), updatedAt: Date.now() });
+        clearDraft();
+        state.filterStatus = "new";
+      }
+      closeForm();
+    } catch (err) {
+      const code = err && err.code;
+      msg.textContent =
+        code === "invalid_argument" || code === "not_granted" ? "書き込む権限がないようです。ボードの持ち主に「編集者」として招待してもらってください。" :
+        code === "too_large" ? "画像が大きすぎます。小さくしてから選んでください。" :
+        code === "unsupported_type" ? "この形式の画像は送れません。PNG か JPEG にしてください。" :
+        code === "quota_exceeded" || code === "quota_or_state" ? "ボードの容量がいっぱいです。エンジニアに伝えてください。" :
+        "送れませんでした。通信を確かめて、もう一度「送る」を押してください。";
+    } finally {
+      btn.disabled = false;
+      btn.textContent = state.editingId ? "保存する" : "送る";
+    }
+  }
+
+  function takeImage(file) {
+    if (!file || !assets) return;
+    if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type)) { $("form-msg").textContent = "PNG・JPEG・WebP・GIF の画像を選んでください。"; return; }
+    $("form-msg").textContent = "";
+    setShot(file, null);
+  }
+
+  function openLightbox(id) {
+    $("lightbox-img").src = "/_blob/" + id;
+    $("lightbox").showModal();
+  }
+
+  // ---------- つなぐ ----------
+  function wire() {
+    buildChoices();
+    $("add-btn").addEventListener("click", () => openForm());
+    $("form-close").addEventListener("click", closeForm);
+    $("form-cancel").addEventListener("click", closeForm);
+    $("req-form").addEventListener("submit", submitForm);
+    $("f-shot").addEventListener("change", (e) => { takeImage(e.target.files[0]); e.target.value = ""; });
+    $("shot-clear").addEventListener("click", () => setShot(null, null));
+    const drop = $("drop");
+    drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
+    drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+    drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); takeImage(e.dataTransfer.files[0]); });
+    $("form-dialog").addEventListener("paste", (e) => {
+      const f = [...(e.clipboardData ? e.clipboardData.files : [])].find((x) => x.type.startsWith("image/"));
+      if (f) { e.preventDefault(); takeImage(f); }
+    });
+    $("lightbox-close").addEventListener("click", () => $("lightbox").close());
+    $("lightbox").addEventListener("click", (e) => { if (e.target === $("lightbox")) $("lightbox").close(); });
+  }
+
+  async function start() {
+    wire();
+    render();
+    if (!window.claude || !window.claude.use) {
+      setNote("この画面では依頼を保存できません。claude.ai で開いてください。", true);
+      state.loaded = true; render();
+      return;
+    }
+    const [dbNs, userNs] = await Promise.all([claude.use("db"), claude.use("user")]);
+    db = dbNs; user = userNs;
+    claude.use("assets").then((a) => { assets = a; }).catch(() => {});
+    if (!db) {
+      setNote("依頼を読み込めません。claude.ai にログインしてから開き直してください。", true);
+      state.loaded = true; render();
+      return;
+    }
+    if (user) {
+      try {
+        const me = await user.me();
+        state.me = me.id; state.isOwner = me.isOwner; state.canEdit = me.canEdit;
+        const w = await user.can("data.write");
+        if (w === false) state.readOnly = true;
+      } catch (e) {}
+    }
+    if (state.readOnly) {
+      setNote("見るだけの権限で開いています。依頼を書くには、ボードの持ち主に「編集者」として招待してもらってください。", true);
+    } else {
+      $("add-btn").disabled = false;
+    }
+
+    const timer = setTimeout(() => {
+      if (!state.loaded) setNote("つながりにくいようです。表示が古いかもしれません。", true);
+    }, 10000);
+    db.collection("requests").orderBy("createdAt", "desc").onSnapshot((snap) => {
+      state.docs = snap.docs.map((d) => ({ id: d.id, data: d.data() }));
+      if (!snap.metadata.fromCache) {
+        clearTimeout(timer);
+        state.loaded = true;
+        if (!state.readOnly) setNote("");
+      }
+      render();
+    }, (err) => {
+      clearTimeout(timer);
+      state.loaded = true;
+      setNote("依頼を読み込めなくなりました。ページを開き直してください。", true);
+      render();
+    });
+  }
+
+  start();
+})();
+</script>
