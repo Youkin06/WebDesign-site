@@ -18,7 +18,10 @@
       "Bash(git push -f:*)",
       "Bash(git push --no-verify:*)",
       "Bash(gh repo edit:*)",
-      "Bash(gh api -X DELETE:*)"
+      "Bash(gh api -X DELETE:*)",
+      "Bash(vercel --prod:*)",
+      "Bash(vercel deploy --prod:*)",
+      "Bash(vercel promote:*)"
     ]
   }
 }

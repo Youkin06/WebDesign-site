@@ -173,7 +173,7 @@ case "$cmd" in
     fi
     mergeable="$(gh pr view "$pr" -R "$REPO" --json mergeable --jq .mergeable)"
     if [ "$mergeable" != "MERGEABLE" ]; then
-      echo "#$pr のプルリクエストはマージできる状態ではありません（$mergeable）。main を取り込んでコンフリクトを直してください。" >&2
+      echo "#$pr のプルリクエストはマージできる状態ではありません（${mergeable}）。main を取り込んでコンフリクトを直してください。" >&2
       exit 1
     fi
     # チェックが1つもないときは通ったとみなす。失敗・実行中なら止める
@@ -194,7 +194,7 @@ case "$cmd" in
     state="NONE"
     [ -n "$pr" ] && state="$(gh pr view "$pr" -R "$REPO" --json state --jq .state)"
     if [ "$state" != "MERGED" ]; then
-      echo "#$issue のプルリクエストはまだマージされていません（状態: $state）。" >&2
+      echo "#$issue のプルリクエストはまだマージされていません（状態: ${state}）。" >&2
       exit 1
     fi
     head="$(gh pr view "$pr" -R "$REPO" --json headRefName --jq .headRefName)"
