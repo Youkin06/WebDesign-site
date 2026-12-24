@@ -7,7 +7,24 @@ export type Block =
   | { type: "hashtags"; tags: string[] }
   | { type: "table"; head: string[]; rows: string[][] }
   | { type: "photo"; src: string; caption: string; w: number; h: number }
+  | { type: "gear"; items: GearItem[] }
   | { type: "hr" };
+
+// 機材カード。price は実際の販売価格で、メーカーの定価（listPrice）がオープン価格のときに添える
+export type GearItem = {
+  src: string;
+  w: number;
+  h: number;
+  name: string;
+  kind: string;
+  text: string;
+  listPrice: string;
+  price?: string;
+  shop?: string;
+  credit: string;
+  dark?: boolean; // 背景が黒い写真
+  zoom?: number; // 写真の余白が広いとき、大きさをそろえるための倍率
+};
 
 export type Neta = {
   slug: string;

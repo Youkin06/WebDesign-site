@@ -113,6 +113,37 @@ export function ArticleBody({ blocks }: { blocks: Block[] }) {
                 {b.caption && <figcaption className="border-t border-ink px-2.5 py-1.5 text-[12.5px] font-bold text-muted">{b.caption}</figcaption>}
               </figure>
             );
+          case "gear":
+            return (
+              <ul key={i} className="grid gap-4 md:grid-cols-2">
+                {b.items.map((g) => (
+                  <li key={g.name} className="flex border-[3px] border-ink bg-white shadow-hard-sm md:flex-col">
+                    <div className={`relative w-[40%] shrink-0 overflow-hidden md:aspect-[8/5] md:w-full ${g.dark ? "bg-[#0a0a0a]" : ""}`}>
+                      <Image src={g.src} alt={g.name} width={g.w} height={g.h} className="absolute inset-0 h-full w-full object-contain" style={{ scale: g.zoom }} />
+                    </div>
+                    <div className="flex min-w-0 flex-1 flex-col gap-1 border-l border-ink px-3 py-2.5 md:border-t md:border-l-0">
+                      <p className="text-[12px] font-bold text-muted">{g.kind}</p>
+                      <p className="text-[16px] leading-snug font-black">{g.name}</p>
+                      <p className="text-[13px] leading-[1.65]">{g.text}</p>
+                      <dl className="mt-auto grid grid-cols-[auto_1fr] gap-x-2 border-t border-line pt-1.5 text-[13px] leading-snug">
+                        <dt className="font-bold text-muted">定価</dt>
+                        <dd className="font-black">{g.listPrice}</dd>
+                        {g.price && (
+                          <>
+                            <dt className="font-bold text-muted">販売価格</dt>
+                            <dd className="font-black">
+                              {g.price}
+                              <span className="block text-[11.5px] font-bold text-muted">{g.shop}</span>
+                            </dd>
+                          </>
+                        )}
+                      </dl>
+                      <p className="text-[11px] font-bold text-muted">写真：{g.credit}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            );
           case "hr":
             return <hr key={i} className="my-2 h-[3px] border-0 bg-line" />;
         }

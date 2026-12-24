@@ -539,11 +539,87 @@
     ]
    },
    {
-    "type": "photo",
-    "src": "/images/photos/camera-xa50.jpg",
-    "caption": "キヤノンのXAシリーズ。写真はXA50で、貸出のXA60とは別の機種（写真：ParsecAU／CC0）",
-    "w": 1000,
-    "h": 714
+    "type": "h3",
+    "text": "借りられるカメラ、全6機種"
+   },
+   {
+    "type": "gear",
+    "items": [
+     {
+      "src": "/images/photos/gear-cx370.jpg",
+      "w": 595,
+      "h": 367,
+      "name": "Panasonic AG-CX370",
+      "kind": "ビデオカメラ・5台",
+      "text": "広角24.5mmからの光学20倍ズーム。マイクを同時に4本までつなげる、本格派の1台。",
+      "listPrice": "オープン価格",
+      "price": "497,000円",
+      "shop": "フジヤカメラ、バッテリー付き",
+      "credit": "パナソニック"
+     },
+     {
+      "src": "/images/photos/gear-fx2.jpg",
+      "w": 626,
+      "h": 470,
+      "name": "Sony FX2",
+      "kind": "ビデオカメラ・4台",
+      "text": "レンズを交換できるフルサイズ機。映画のような映像を、手持ちで撮りたい人向け。",
+      "listPrice": "416,900円",
+      "credit": "ソニー",
+      "zoom": 1.1
+     },
+     {
+      "src": "/images/photos/gear-xa60.jpg",
+      "w": 280,
+      "h": 180,
+      "name": "Canon XA60",
+      "kind": "ビデオカメラ・13台",
+      "text": "光学20倍ズームで、本体は約740g。軽いので、初めてのビデオカメラにもいい。",
+      "listPrice": "オープン価格",
+      "price": "239,800円",
+      "shop": "ビックカメラ",
+      "credit": "キヤノン"
+     },
+     {
+      "src": "/images/photos/gear-x2000.jpg",
+      "w": 615,
+      "h": 551,
+      "name": "Panasonic HC-X2000",
+      "kind": "ビデオカメラ・24台",
+      "text": "4K60pで撮れて、ハンドルやバッテリーを付けても約1.5kg。24台と、台数がいちばん多い。",
+      "listPrice": "オープン価格",
+      "price": "233,000円",
+      "shop": "価格.comの最安",
+      "credit": "パナソニック",
+      "dark": true
+     },
+     {
+      "src": "/images/photos/gear-r6mk2.jpg",
+      "w": 800,
+      "h": 480,
+      "name": "Canon EOS R6 Mark II",
+      "kind": "一眼カメラ・15台",
+      "text": "フルサイズで約2420万画素。写真も動画も撮りたいなら、まずこれ。",
+      "listPrice": "オープン価格",
+      "price": "319,000円",
+      "shop": "キヤノン公式、本体のみ",
+      "credit": "キヤノン",
+      "zoom": 1.2
+     },
+     {
+      "src": "/images/photos/gear-a6700.jpg",
+      "w": 626,
+      "h": 470,
+      "name": "Sony α6700",
+      "kind": "一眼カメラ・11台",
+      "text": "バッテリー込みで約493g。6機種でいちばん軽く、持ち歩きやすい。",
+      "listPrice": "オープン価格",
+      "price": "229,900円",
+      "shop": "ソニーストア、本体のみ",
+      "credit": "ソニー",
+      "zoom": 1.15
+     }
+    ]
    },
    {
     "type": "p",
@@ -645,41 +721,12 @@
     "text": "買うと、いくらするのか"
    },
    {
-    "type": "table",
-    "head": [
-     "機種",
-     "買った場合の値段（税込）"
-    ],
-    "rows": [
-     [
-      "Panasonic AG-CX370",
-      "497,000円（フジヤカメラ、バッテリー付きのセット）"
-     ],
-     [
-      "Sony FX2",
-      "416,900円（メーカー希望小売価格）"
-     ],
-     [
-      "Canon EOS R6 Mark II",
-      "319,000円（キヤノン公式）"
-     ],
-     [
-      "Canon XA60",
-      "239,800円（ビックカメラ）"
-     ],
-     [
-      "Panasonic HC-X2000",
-      "233,000円（価格.comの最安）"
-     ],
-     [
-      "Sony α6700",
-      "229,900円（ヨドバシ.com）"
-     ]
-    ]
+    "type": "p",
+    "text": "上のカードの値段は、どれも税込。メーカーが定価（希望小売価格）を決めているのはFX2だけで、ほかの5機種は店が値段を決める「オープン価格」である。だから、実際に売られている値段も並べた。"
    },
    {
     "type": "p",
-    "text": "AG-CX370以外は本体だけの値段で、一眼はここにレンズ代が乗る。EOS R6 Mark IIの本体だけで、1年分の学費の約20%。買う前に借りて試す理由としては、十分である。"
+    "text": "FX2と一眼は、ここにレンズ代が乗る。EOS R6 Mark IIの本体だけで、1年分の学費の約20%。買う前に借りて試す理由としては、十分である。"
    },
    {
     "type": "h3",
@@ -798,7 +845,7 @@
    },
    {
     "type": "p",
-    "text": "・値段：ソニー https://www.sony.jp/pro-cam/products/ILME-FX2B 、キヤノン https://personal.canon.jp/product/camera/eos/r6mk2 、ビックカメラ、価格.com、ヨドバシ.com、フジヤカメラ（2026年12月24日に検索で確認。値段は変わることがある）"
+    "text": "・値段：ソニー https://www.sony.jp/pro-cam/products/ILME-FX2B と https://www.sony.jp/ichigan/products/ILCE-6700/ 、キヤノン https://personal.canon.jp/ja-JP/product/camera/eos/r6mk2 （2026年12月24日に公式ページで確認）。ビックカメラ、価格.com、フジヤカメラ（同日に検索で確認）。値段は変わることがある"
    },
    {
     "type": "p",
@@ -818,7 +865,7 @@
    },
    {
     "type": "p",
-    "text": "写真はWikimedia Commonsで公開されているもの。サイトに合わせて縮小した。\n・Dinkun Chen「Canon EOS R6 Mark II+RF 24-105mm f4-7.1 IS STM」CC BY-SA 4.0（いちばん上の写真）。切り抜いて使用\n・Charles J. Sharp「Black iguana (Ctenosaura similis) Cayo」CC BY-SA 4.0\n・Henry Söderlund「Sony A6700」CC BY 2.0\n・Andrew Parlette「Dawn from the Fortezza, Orvieto」CC BY 4.0\n・Ralf Hüsges「Graureiher beim Fischfang」CC BY 2.0\n・Syced「Blackmagic camera」CC0\n・Hidalgo944「Blackmagic-URSA-mini-on-a-tripod」CC BY-SA 4.0。切り抜いて使用\n・ParsecAU「Canon XA50 Left Side View」CC0\nライセンス：CC BY 2.0 https://creativecommons.org/licenses/by/2.0/、CC BY 4.0 https://creativecommons.org/licenses/by/4.0/、CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/"
+    "text": "「借りられるカメラ、全6機種」の写真は、各メーカーの製品写真（ソニー、キヤノン、パナソニック）。\nほかの写真はWikimedia Commonsで公開されているもの。サイトに合わせて縮小した。\n・Dinkun Chen「Canon EOS R6 Mark II+RF 24-105mm f4-7.1 IS STM」CC BY-SA 4.0（いちばん上の写真）。切り抜いて使用\n・Charles J. Sharp「Black iguana (Ctenosaura similis) Cayo」CC BY-SA 4.0\n・Henry Söderlund「Sony A6700」CC BY 2.0\n・Andrew Parlette「Dawn from the Fortezza, Orvieto」CC BY 4.0\n・Ralf Hüsges「Graureiher beim Fischfang」CC BY 2.0\n・Syced「Blackmagic camera」CC0\n・Hidalgo944「Blackmagic-URSA-mini-on-a-tripod」CC BY-SA 4.0。切り抜いて使用\nライセンス：CC BY 2.0 https://creativecommons.org/licenses/by/2.0/、CC BY 4.0 https://creativecommons.org/licenses/by/4.0/、CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/"
    }
   ]
  },
