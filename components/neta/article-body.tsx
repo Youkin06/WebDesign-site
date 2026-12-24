@@ -9,7 +9,7 @@ export function ArticleBody({ blocks }: { blocks: Block[] }) {
         switch (b.type) {
           case "p":
             return (
-              <p key={i} className="whitespace-pre-line">
+              <p key={i} className="wrap-anywhere whitespace-pre-line">
                 {b.text}
               </p>
             );
