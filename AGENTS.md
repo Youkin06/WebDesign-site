@@ -159,6 +159,18 @@ Claude Code と Codex のどちらで作業しても、同じルール・同じ�
 
 途中で人間の判断が必要になったら `./scripts/task.sh status <issue番号> 人間判断` にして、issue に質問をコメントする。
 
+### クラウドで作業するとき（Claude Code on the web・Codex のクラウド版）
+
+クラウドの環境では gh にログインしておらず、ブランチの名前も自由に決められない。そのため `task.sh` は `check` だけを使い、Project のステータスは GitHub Actions（`.github/workflows/project-status.yml`）が動かす。
+
+1. **issue を決める**：頼む人が issue 番号を伝える（例：「#12 をやって」）。issue がなければ、先に GitHub の画面で issue を作る。始める前に、issue の画面で自分を担当者（Assignees）にする（Action が「未着手」→「進行中」にする）
+2. **作る**：手元と同じく、issue の「やること」と「終わりの条件」の範囲だけを変える。ブランチの名前は、クラウドが決めたもの（`claude/...`、`codex/...` など）のままでよい
+3. **確かめる**：依存が入っていなければ `npm ci` をしてから `./scripts/task.sh check`。画面を確かめられないときは、PR の「人間に見てほしいこと」にそう書く
+4. **出す**：PR の本文はテンプレートに沿って書き、**1行目に `Closes #<issue番号>` を必ず入れる**（Action はこれを見て issue を「人間判断」にする。下書きの PR なら「進行中」）
+5. **マージ・片付け**：人間がマージすると、Action が issue を「完了」にする。手元から AI にマージを頼むときも `./scripts/task.sh merge <issue番号>` が使える（本文の `Closes #<issue番号>` で PR を探す）
+
+Action を動かすには、リポジトリの Secrets に `PROJECT_TOKEN`（`project` 権限のある classic トークン）が要る。ないときは、Action は何もしないで終わるので、手元から `./scripts/task.sh status` で直す。
+
 ### マージ
 
 - AI は、自分の判断ではマージしない

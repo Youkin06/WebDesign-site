@@ -24,7 +24,8 @@ usage() {
   $0 check                        lint・型チェック・ビルドを通す
   $0 pr <issue番号>               push してプルリクエストを作り、「人間判断」にする
   $0 merge <issue番号>            （人間に頼まれたときだけ）チェックを確かめて squash マージし、片付ける
-  $0 done <issue番号>           マージ後に worktree とブランチを消し、「完了」にする
+  $0 done <issue番号>             マージ後に worktree とブランチを消し、「完了」にする
+                                  merge と done は、クラウドで作った PR（本文の Closes #番号）にも使える
 USAGE
   exit 1
 }
@@ -46,6 +47,17 @@ set_status() {
   gh project item-edit --project-id "$PROJECT_ID" --id "$item" \
     --field-id "$STATUS_FIELD_ID" --single-select-option-id "$(option_id "$state")" >/dev/null
   echo "#$issue → $state"
+}
+
+# issue を閉じる PR を探す。手元の PR は issue-<番号> ブランチ、クラウドの PR は本文の「Closes #<番号>」で探す
+pr_for_issue() {
+  local issue="$1"
+  if gh pr view "issue-$issue" -R "$REPO" >/dev/null 2>&1; then
+    gh pr view "issue-$issue" -R "$REPO" --json number --jq .number
+    return
+  fi
+  gh pr list -R "$REPO" --state all --search "$issue in:body" --limit 50 --json number,body \
+    --jq '[.[] | select(.body | test("(?i)(close[sd]?|fix(e[sd])?|resolve[sd]?) #'"$issue"'\\b"))][0].number // empty'
 }
 
 cmd="${1:-}"; [ -n "$cmd" ] || usage
@@ -154,34 +166,41 @@ case "$cmd" in
     ;;
   merge)
     issue="${2:?issue番号を指定してください}"
-    branch="issue-$issue"
-    mergeable="$(gh pr view "$branch" -R "$REPO" --json mergeable --jq .mergeable)"
+    pr="$(pr_for_issue "$issue")"
+    if [ -z "$pr" ]; then
+      echo "#$issue を閉じるプルリクエストが見つかりません。" >&2
+      exit 1
+    fi
+    mergeable="$(gh pr view "$pr" -R "$REPO" --json mergeable --jq .mergeable)"
     if [ "$mergeable" != "MERGEABLE" ]; then
-      echo "$branch のプルリクエストはマージできる状態ではありません（$mergeable）。main を取り込んでコンフリクトを直してください。" >&2
+      echo "#$pr のプルリクエストはマージできる状態ではありません（$mergeable）。main を取り込んでコンフリクトを直してください。" >&2
       exit 1
     fi
     # チェックが1つもないときは通ったとみなす。失敗・実行中なら止める
-    checks="$(gh pr checks "$branch" -R "$REPO" 2>&1)" || {
+    checks="$(gh pr checks "$pr" -R "$REPO" 2>&1)" || {
       if ! grep -q "no checks reported" <<<"$checks"; then
         echo "チェックが通っていない、またはまだ実行中です。" >&2
         echo "$checks" >&2
         exit 1
       fi
     }
-    gh pr merge "$branch" -R "$REPO" --squash
+    gh pr merge "$pr" -R "$REPO" --squash
     "$0" done "$issue"
     ;;
   done)
     issue="${2:?issue番号を指定してください}"
     dir="$WORKTREES/issue-$issue"
-    state="$(gh pr view "issue-$issue" -R "$REPO" --json state --jq .state 2>/dev/null || echo NONE)"
+    pr="$(pr_for_issue "$issue")"
+    state="NONE"
+    [ -n "$pr" ] && state="$(gh pr view "$pr" -R "$REPO" --json state --jq .state)"
     if [ "$state" != "MERGED" ]; then
-      echo "issue-$issue のプルリクエストはまだマージされていません（状態: $state）。" >&2
+      echo "#$issue のプルリクエストはまだマージされていません（状態: $state）。" >&2
       exit 1
     fi
+    head="$(gh pr view "$pr" -R "$REPO" --json headRefName --jq .headRefName)"
     [ -d "$dir" ] && git -C "$ROOT" worktree remove "$dir"
-    git -C "$ROOT" branch -D "issue-$issue" 2>/dev/null || true
-    git -C "$ROOT" push origin --delete "issue-$issue" 2>/dev/null || true
+    git -C "$ROOT" branch -D "$head" 2>/dev/null || true
+    git -C "$ROOT" push origin --delete "$head" 2>/dev/null || true
     set_status "$issue" 完了
     ;;
   *)
