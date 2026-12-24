@@ -26,7 +26,7 @@ Claude Code と Codex のどちらで作業しても、同じルール・同じ�
 - Target：金欠のSFC生と、トリビア好きな学生。授業の合間にスマホで見る人や、友達から送られてきたURLを開く人
 - Purpose：大学の制度や設備を見直して、笑って楽しんでもらう。購買や申込などの行動は求めない
 - Action / CTA：次のネタへ進む／面白かったネタを友達に送る（シェア）／コメントを書く
-- 公開URL：【未定】
+- 公開URL：https://sfc-gakuhi-kaishu.vercel.app/ （仮公開）
 - リポジトリ：https://github.com/Youkin06/WebDesign-site
 - タスク管理：https://github.com/users/Youkin06/projects/6
 
@@ -118,7 +118,7 @@ Claude Code と Codex のどちらで作業しても、同じルール・同じ�
 | 実装 | Next.js（App Router）＋ TypeScript |
 | CSS | Tailwind CSS（テーマカラーはトークンとして定義して使う） |
 | CMS | Sveltia CMS（ネタの追加・更新用） |
-| 公開 | 保留（SFC CNS か Vercel） |
+| 公開 | Vercel に仮公開中（正式な決定は保留）。ようへいの手元から Vercel CLI で静的書き出しを置いている。GitHub とはつないでいないので、main にマージしても自動では反映されない |
 | コメント機能 | 保留（公開先と一緒に決める） |
 
 - 公開先が決まるまで、特定の公開先でしか動かない作り（サーバー側の処理など）を入れない
