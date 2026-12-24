@@ -21,7 +21,7 @@ usage() {
                                   誰が: AIがやる / 人間がやる / AIが作って人間が確認（省略時は種類で決まる）
   $0 start <issue番号>           担当を自分にし、worktree を作り、「進行中」にする
   $0 status <issue番号> <状態>    状態を変える（未着手 / 進行中 / 人間判断 / 完了）
-  $0 check                        lint・型チェック・ビルドを通す
+  $0 check                        フォントの字・lint・型チェック・ビルドを通す
   $0 pr <issue番号>               push してプルリクエストを作り、「人間判断」にする
   $0 merge <issue番号>            （人間に頼まれたときだけ）チェックを確かめて squash マージし、片付ける
   $0 done <issue番号>             マージ後に worktree とブランチを消し、「完了」にする
@@ -138,6 +138,7 @@ case "$cmd" in
       echo "package.json がないので、確認するものはありません。"
       exit 0
     fi
+    [ -f tools/fonts/check.py ] && python3 -B tools/fonts/check.py
     npm run --if-present lint
     npm run --if-present typecheck
     npm run --if-present build
