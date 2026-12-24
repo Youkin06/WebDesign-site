@@ -539,6 +539,13 @@
     ]
    },
    {
+    "type": "photo",
+    "src": "/images/photos/camera-xa50.jpg",
+    "caption": "キヤノンのXAシリーズ。写真はXA50で、貸出のXA60とは別の機種（写真：ParsecAU／CC0）",
+    "w": 1000,
+    "h": 714
+   },
+   {
     "type": "p",
     "text": "型番を見てもピンとこない人は、やりたいことから選べばいい。"
    },
@@ -811,7 +818,7 @@
    },
    {
     "type": "p",
-    "text": "写真はWikimedia Commonsで公開されているもの。サイトに合わせて縮小した。\n・Dinkun Chen「Canon EOS R6 Mark II+RF 24-105mm f4-7.1 IS STM」CC BY-SA 4.0（いちばん上の写真）。切り抜いて使用\n・Charles J. Sharp「Black iguana (Ctenosaura similis) Cayo」CC BY-SA 4.0\n・Henry Söderlund「Sony A6700」CC BY 2.0\n・Andrew Parlette「Dawn from the Fortezza, Orvieto」CC BY 4.0\n・Ralf Hüsges「Graureiher beim Fischfang」CC BY 2.0\n・Syced「Blackmagic camera」CC0\n・Hidalgo944「Blackmagic-URSA-mini-on-a-tripod」CC BY-SA 4.0。切り抜いて使用\nライセンス：CC BY 2.0 https://creativecommons.org/licenses/by/2.0/、CC BY 4.0 https://creativecommons.org/licenses/by/4.0/、CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/"
+    "text": "写真はWikimedia Commonsで公開されているもの。サイトに合わせて縮小した。\n・Dinkun Chen「Canon EOS R6 Mark II+RF 24-105mm f4-7.1 IS STM」CC BY-SA 4.0（いちばん上の写真）。切り抜いて使用\n・Charles J. Sharp「Black iguana (Ctenosaura similis) Cayo」CC BY-SA 4.0\n・Henry Söderlund「Sony A6700」CC BY 2.0\n・Andrew Parlette「Dawn from the Fortezza, Orvieto」CC BY 4.0\n・Ralf Hüsges「Graureiher beim Fischfang」CC BY 2.0\n・Syced「Blackmagic camera」CC0\n・Hidalgo944「Blackmagic-URSA-mini-on-a-tripod」CC BY-SA 4.0。切り抜いて使用\n・ParsecAU「Canon XA50 Left Side View」CC0\nライセンス：CC BY 2.0 https://creativecommons.org/licenses/by/2.0/、CC BY 4.0 https://creativecommons.org/licenses/by/4.0/、CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/"
    }
   ]
  },
@@ -852,6 +859,13 @@
    {
     "type": "p",
     "text": "歌や楽器、ポッドキャストを録ってみたいけれど、家では雑音が入るし、レコーディングスタジオは高い。そんな人は多いのではないだろうか。メディアセンターの音響スタジオでは、Mac StudioとAbleton Live 12などを使って、録音から編集、加工までできる。"
+   },
+   {
+    "type": "photo",
+    "src": "/images/photos/studio-mic.jpg",
+    "caption": "コンデンサーマイクの例。写真は別の場所のもの（写真：Tim Sheerman-Chase／CC BY 2.0）",
+    "w": 1000,
+    "h": 666
    },
    {
     "type": "p",
@@ -909,6 +923,14 @@
    {
     "type": "p",
     "text": "・施設予約システム https://eqres01.adst.keio.ac.jp/"
+   },
+   {
+    "type": "h3",
+    "text": "写真の作者とライセンス"
+   },
+   {
+    "type": "p",
+    "text": "写真はWikimedia Commonsで公開されているもの。サイトに合わせて縮小した。\n・Tim Sheerman-Chase「Condenser Microphone with Pop Filter and Reflection Filter」CC BY 2.0\nライセンス：CC BY 2.0 https://creativecommons.org/licenses/by/2.0/"
    }
   ]
  },
@@ -1300,6 +1322,13 @@
     "text": "メディアセンターでは、研究室が発行している刊行物や、研究内容をまとめた研究抄録なども無料で配布されている。これもなかなか面白いサービスである。"
    },
    {
+    "type": "photo",
+    "src": "/images/photos/papers-journal.jpg",
+    "caption": "棚に並んだ論文誌。写真はニューヨーク市立大学シティカレッジのもの（写真：Reconrabbit／CC BY 4.0）",
+    "w": 1000,
+    "h": 753
+   },
+   {
     "type": "p",
     "text": "大学の研究と聞くと、少し難しそうで、自分には関係ないと思ってしまう人もいるかもしれない。しかし、SFCには環境問題から情報技術、政策、地域づくりまで、実にさまざまな研究を行っている研究室がある。普段受けている授業だけでは知ることのできない研究内容に触れられるのは、大学ならではの魅力だろう。"
    },
@@ -1440,6 +1469,14 @@
    {
     "type": "p",
     "text": "・配布場所（2020年度の案内） https://www.students.keio.ac.jp/sfc/gsmg/class/registration/files/20_01_general_information.pdf"
+   },
+   {
+    "type": "h3",
+    "text": "写真の作者とライセンス"
+   },
+   {
+    "type": "p",
+    "text": "写真はWikimedia Commonsで公開されているもの。サイトに合わせて縮小した。\n・Reconrabbit「Annual Review of Neuroscience volumes at City College of New York」CC BY 4.0\nライセンス：CC BY 4.0 https://creativecommons.org/licenses/by/4.0/"
    }
   ]
  },
@@ -1480,6 +1517,13 @@
    {
     "type": "p",
     "text": "大学に入ると、高校までとは違い、レポートや論文を書く機会が一気に増える。しかし、いざ書こうとしても、文章の構成がうまくまとまらなかったり、何を根拠に議論を進めればよいのか分からなくなったりすることも少なくない。特に大学で初めて本格的なレポートを書く学生にとっては、なかなか難しい問題である。"
+   },
+   {
+    "type": "photo",
+    "src": "/images/photos/writing-stuck.jpg",
+    "caption": "書き出しが決まらないときのイメージ（写真：Aidan Meyer／CC0）",
+    "w": 1000,
+    "h": 666
    },
    {
     "type": "p",
@@ -1593,6 +1637,14 @@
    {
     "type": "p",
     "text": "・WRCの旧サイト https://wrc.sfc.keio.ac.jp/?p=23"
+   },
+   {
+    "type": "h3",
+    "text": "写真の作者とライセンス"
+   },
+   {
+    "type": "p",
+    "text": "写真はWikimedia Commonsで公開されているもの。サイトに合わせて縮小した。\n・Aidan Meyer「Aidan Meyer 2017-01-03 (Unsplash)」CC0"
    }
   ]
  },
@@ -2101,6 +2153,13 @@
     "text": "これがどれほどありがたいことか、一人暮らしをしている人なら分かるだろう。家に帰るまで汗を放置する必要もなければ、汗臭さをまとって電車やバスに乗る必要もない。"
    },
    {
+    "type": "photo",
+    "src": "/images/photos/shower-head.jpg",
+    "caption": "写真は体育館のものではないが、出てくるのは同じお湯である（写真：Nicole-Koehler／CC BY-SA 3.0）",
+    "w": 1000,
+    "h": 664
+   },
+   {
     "type": "p",
     "text": "運動後にさっとシャワーを浴びて、何食わぬ顔で次の予定に向かえる。これが無料で利用できるのだから、使わない手はない。"
    },
@@ -2143,6 +2202,14 @@
      "無料施設",
      "生活費節約"
     ]
+   },
+   {
+    "type": "h3",
+    "text": "写真の作者とライセンス"
+   },
+   {
+    "type": "p",
+    "text": "写真はWikimedia Commonsで公開されているもの。サイトに合わせて縮小した。\n・Nicole-Koehler「Shower head」CC BY-SA 3.0\nライセンス：CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0/"
    }
   ]
  },
@@ -2214,6 +2281,13 @@
     "text": "実はキャンパス内には、基本的に4か所の自動販売機スポットがある。"
    },
    {
+    "type": "photo",
+    "src": "/images/photos/vending-row.jpg",
+    "caption": "東京の街角に並ぶ自動販売機。SFCにここまでの列はない（写真：LHOON／CC BY-SA 2.0）",
+    "w": 1000,
+    "h": 750
+   },
+   {
     "type": "p",
     "text": "しかも、場所によって置いてある飲み物のラインナップが違う。いつも同じ自販機で同じ飲み物を買っているそこのあなた。もしかすると、まだ出会っていないお気に入りの一本があるかもしれない。"
    },
@@ -2263,6 +2337,14 @@
    {
     "type": "quote",
     "text": "「たかが30円、されど30円。卒業までに何本飲める？」"
+   },
+   {
+    "type": "h3",
+    "text": "写真の作者とライセンス"
+   },
+   {
+    "type": "p",
+    "text": "写真はWikimedia Commonsで公開されているもの。サイトに合わせて縮小した。\n・LHOON「Vending machines at night in Tokyo」CC BY-SA 2.0\nライセンス：CC BY-SA 2.0 https://creativecommons.org/licenses/by-sa/2.0/"
    }
   ]
  },
@@ -2444,6 +2526,13 @@
     "text": "ただし申請が必要。忘れると1円も戻ってこない。"
    },
    {
+    "type": "photo",
+    "src": "/images/photos/medical-steth.jpg",
+    "caption": "聴診器を当てられたら、領収書は捨てないこと（写真：Jacek Halicki／CC BY-SA 4.0）",
+    "w": 1000,
+    "h": 683
+   },
+   {
     "type": "p",
     "text": "お金を出してくれるのは、大学ではなく「学生健康保険互助組合」という学生の互助組織である。「そんなものに入った覚えはない」と思ったそこのあなた。学部・大学院の正規生は、入学と同時に全員が組合員になっている。組合費（加入費100円と年間2,500円）も、学費と一緒に払っている。つまり、もう払っている。使わない理由がない。"
    },
@@ -2552,6 +2641,14 @@
    {
     "type": "p",
     "text": "・申請方法と期限の最新情報（塾生サイト） https://www.students.keio.ac.jp/com/life/health/"
+   },
+   {
+    "type": "h3",
+    "text": "写真の作者とライセンス"
+   },
+   {
+    "type": "p",
+    "text": "写真はWikimedia Commonsで公開されているもの。サイトに合わせて縮小した。\n・Jacek Halicki「2023 Stetoskop」CC BY-SA 4.0\nライセンス：CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/"
    }
   ]
  },
@@ -2607,6 +2704,13 @@
    {
     "type": "p",
     "text": "食材とレシピがセットになっている。2人用なので、一人暮らしなら半分は明日の自分のもの。"
+   },
+   {
+    "type": "photo",
+    "src": "/images/photos/meal-kit.jpg",
+    "caption": "ミールキットの中身の例。写真はアメリカのBlue Apronのもので、ワタミのものではない（写真：Timtempleton／CC BY-SA 4.0）",
+    "w": 750,
+    "h": 1000
    },
    {
     "type": "table",
@@ -2681,6 +2785,14 @@
    {
     "type": "p",
     "text": "・ワタミの宅食 https://www.watami-takushoku.co.jp/"
+   },
+   {
+    "type": "h3",
+    "text": "写真の作者とライセンス"
+   },
+   {
+    "type": "p",
+    "text": "写真はWikimedia Commonsで公開されているもの。サイトに合わせて縮小した。\n・Timtempleton「Blue Apron meal kit ingredients」CC BY-SA 4.0\nライセンス：CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/"
    }
   ]
  },
@@ -2721,6 +2833,21 @@
    {
     "type": "p",
     "text": "「Wordで提出してください」「パワポで発表してください」「Excelでまとめておいて」。大学生活、Microsoftからは逃げられない。だが慶應生は全部タダなので、逃げる理由すらない。自分のPCにインストールして使えるし、グルワで「Wordで送って」と言われても、もう焦らなくていい。サブスクなら年21,300円。文句なしのSティアである。"
+   },
+   {
+    "type": "photo",
+    "src": "/images/photos/soft-desk.jpg",
+    "caption": "レポートの季節の机のイメージ（写真：freddie marriage／CC0）",
+    "w": 1000,
+    "h": 666
+   },
+   {
+    "type": "h3",
+    "text": "写真の作者とライセンス"
+   },
+   {
+    "type": "p",
+    "text": "写真はWikimedia Commonsで公開されているもの。サイトに合わせて縮小した。\n・freddie marriage「Laptop on desk book stacks (Unsplash)」CC0"
    }
   ]
  },
@@ -2757,6 +2884,21 @@
    {
     "type": "p",
     "text": "テンプレートを選んで文字を変えるだけで、ポスターもスライドも「なんかそれっぽい」ものが一瞬でできる。有料の写真・イラスト・フォントも使い放題だ。集合写真に写り込んだ知らないおじさんも、半目の自分も、後ろで変顔している先輩も、ワンクリックで背景ごと消せる。消せないのは提出期限だけである。デザインセンスは課金できないが、素材は無料で盛れる。年11,800円分、Aティア。"
+   },
+   {
+    "type": "photo",
+    "src": "/images/photos/soft-laptop.jpg",
+    "caption": "ノートPCが1台あれば始められる。写真はイメージ（写真：Aleksi Tappura／CC0）",
+    "w": 1000,
+    "h": 663
+   },
+   {
+    "type": "h3",
+    "text": "写真の作者とライセンス"
+   },
+   {
+    "type": "p",
+    "text": "写真はWikimedia Commonsで公開されているもの。サイトに合わせて縮小した。\n・Aleksi Tappura「Laptop on a desk (Unsplash)」CC0"
    }
   ]
  },
@@ -2791,6 +2933,13 @@
     "text": "Gemini（Plusプラン）もAIの上位プランが1年間タダで使える。利用枠は通常の2倍なので、深夜2時の質問攻めにも耐えてくれる。400GBのクラウドストレージ付きで、授業資料をアップすれば自分専用の学習ノートも作れる。声で会話しながら難しい内容を教えてもらうこともできる。"
    },
    {
+    "type": "photo",
+    "src": "/images/photos/soft-night.jpg",
+    "caption": "深夜2時の質問攻めのイメージ（写真：Henry McIntosh／CC0）",
+    "w": 1000,
+    "h": 666
+   },
+   {
     "type": "p",
     "text": "ただし申し込みは2026年12月31日まで。年越しと一緒に特典も消える。"
    },
@@ -2809,6 +2958,14 @@
    {
     "type": "p",
     "text": "・Google公式ブログ https://blog.google/intl/ja-jp/company-news/technology/gemini-student-offer-google-ai/"
+   },
+   {
+    "type": "h3",
+    "text": "写真の作者とライセンス"
+   },
+   {
+    "type": "p",
+    "text": "写真はWikimedia Commonsで公開されているもの。サイトに合わせて縮小した。\n・Henry McIntosh「Laptop on a living room table (Unsplash)」CC0"
    }
   ]
  },
@@ -2843,8 +3000,23 @@
     "text": "Notion（学生プラン）は、授業メモ、課題管理、就活の記録まで全部ここにまとめられる。課題の締切を一覧で管理できるので、見たくない現実も一覧で見える。グループで同じページを共同編集できるので、グルワの議事録係にもうってつけだ。"
    },
    {
+    "type": "photo",
+    "src": "/images/photos/soft-neat.jpg",
+    "caption": "Notionを使いこなす人の机のイメージ（写真：Norbert Levajsics／CC0）",
+    "w": 1000,
+    "h": 666
+   },
+   {
     "type": "p",
     "text": "ただし、ページを作って満足して終わる人が9割である。使い倒せばSティア、作って放置ならCティア。本来は月10ドルなので、年約18,000円分になる。"
+   },
+   {
+    "type": "h3",
+    "text": "写真の作者とライセンス"
+   },
+   {
+    "type": "p",
+    "text": "写真はWikimedia Commonsで公開されているもの。サイトに合わせて縮小した。\n・Norbert Levajsics「Laptop on a neat desk (Unsplash)」CC0"
    }
   ]
  },
@@ -2885,6 +3057,13 @@
    {
     "type": "p",
     "text": "動画編集やアプリ開発をやってみたいけれど、Macは高くて手が出ない、という人は多いのではないだろうか。今のMac miniは、買うと149,800円からする。SFCのλ館なら、そのMac miniを学生が使える。"
+   },
+   {
+    "type": "photo",
+    "src": "/images/photos/mac-mini.jpg",
+    "caption": "2024年モデルのMac mini。写真は別の場所のもの（写真：Seasider53／CC BY 4.0）",
+    "w": 973,
+    "h": 1000
    },
    {
     "type": "rating",
@@ -2972,6 +3151,14 @@
    {
     "type": "p",
     "text": "・キンコーズ「セルフPC」 https://www.kinkos.co.jp/service/self-pc/ （2026年12月23日確認）"
+   },
+   {
+    "type": "h3",
+    "text": "写真の作者とライセンス"
+   },
+   {
+    "type": "p",
+    "text": "写真はWikimedia Commonsで公開されているもの。サイトに合わせて縮小した。\n・Seasider53「Mac mini 2024」CC BY 4.0\nライセンス：CC BY 4.0 https://creativecommons.org/licenses/by/4.0/"
    }
   ]
  },
@@ -3012,6 +3199,13 @@
    {
     "type": "p",
     "text": "サークルの紹介動画やプロフィール写真を撮ろうとして、部屋の暗さや背景の生活感に困ったことはないだろうか。メディアセンターの撮影スタジオには、天井の照明と調光盤、ブルー・黒・白のカーテン、ブルーバックがある。さらにモーションキャプチャまである。モーションキャプチャは、外で借りると1時間3万円という例もある設備だ。"
+   },
+   {
+    "type": "photo",
+    "src": "/images/photos/photostudio-light.jpg",
+    "caption": "照明を組んだ撮影場所の例。写真はピュリツァー賞の撮影用セット（写真：Fuzheado／CC0）",
+    "w": 1000,
+    "h": 750
    },
    {
     "type": "p",
@@ -3114,6 +3308,14 @@
    {
     "type": "p",
     "text": "・施設予約システム https://eqres01.adst.keio.ac.jp/"
+   },
+   {
+    "type": "h3",
+    "text": "写真の作者とライセンス"
+   },
+   {
+    "type": "p",
+    "text": "写真はWikimedia Commonsで公開されているもの。サイトに合わせて縮小した。\n・Fuzheado「2018-Pulitzer-Prizes-photo-studio」CC0"
    }
   ]
  },
@@ -3179,6 +3381,20 @@
    {
     "type": "p",
     "text": "メディアセンターといえば本を借りる場所というイメージが強いかもしれないが、実はそれだけではない。無料で本が配布されていたり、映画を見られたり、さらには博士課程の学生に論文やレポートの書き方を相談できたりと、意外にもサービスが充実している。"
+   },
+   {
+    "type": "photo",
+    "src": "/images/photos/books2.jpg",
+    "caption": "実際に手に入れることができる本（#8）",
+    "w": 708,
+    "h": 472
+   },
+   {
+    "type": "photo",
+    "src": "/images/photos/monitor1.jpg",
+    "caption": "モニターが並ぶ席（#12）",
+    "w": 1200,
+    "h": 800
    },
    {
     "type": "p",
@@ -3370,6 +3586,20 @@
     "text": "人混みから逃れたいならタウ館2階へ。体育終わりには温水シャワー。飲み物を買うなら自販機の価格を比較し、SOLTでは無料のお茶をいただく。"
    },
    {
+    "type": "photo",
+    "src": "/images/photos/tau2.jpg",
+    "caption": "タウ館2階。テーブルと椅子がゆったり並ぶ（#13）",
+    "w": 708,
+    "h": 472
+   },
+   {
+    "type": "photo",
+    "src": "/images/photos/tea1.jpg",
+    "caption": "SOLTの無料のお茶（#16）",
+    "w": 708,
+    "h": 472
+   },
+   {
     "type": "p",
     "text": "どれも特別な手続きや追加料金は必要ない。知っているか、使っているか。それだけで年間の回収額は変わってくる。"
    },
@@ -3502,6 +3732,13 @@
     "text": "今回は慶應生がタダで使えるソフトを解説。"
    },
    {
+    "type": "photo",
+    "src": "/images/photos/soft-wood.jpg",
+    "caption": "タダのソフトは、手持ちのノートPCに入れて使う（写真：Markus Spiske／CC0）",
+    "w": 1000,
+    "h": 666
+   },
+   {
     "type": "table",
     "head": [
      "ソフト",
@@ -3583,6 +3820,14 @@
    {
     "type": "p",
     "text": "これだけの額がタダになっているのだから、まずは今日、自分のPCにOfficeを入れるところから始めようではないか。"
+   },
+   {
+    "type": "h3",
+    "text": "写真の作者とライセンス"
+   },
+   {
+    "type": "p",
+    "text": "写真はWikimedia Commonsで公開されているもの。サイトに合わせて縮小した。\n・Markus Spiske「Laptop on wood (Unsplash)」CC0"
    }
   ]
  },
@@ -3623,6 +3868,13 @@
    {
     "type": "p",
     "text": "慶應義塾大学には無料で水を汲めるウォーターサーバーが設置されている。皆さんはこの水の価値について真剣に考えたことがあるだろうか。"
+   },
+   {
+    "type": "photo",
+    "src": "/images/photos/water-tap.jpg",
+    "caption": "ウォーターサーバーから水を汲むところ。写真は別の場所のもの（写真：Clementina／CC BY-SA 3.0）",
+    "w": 1000,
+    "h": 750
    },
    {
     "type": "p",
@@ -3717,6 +3969,14 @@
       "value": "水を汲むことに専念するあまり留年した場合、さらに水を汲む必要が生じる。"
      }
     ]
+   },
+   {
+    "type": "h3",
+    "text": "写真の作者とライセンス"
+   },
+   {
+    "type": "p",
+    "text": "写真はWikimedia Commonsで公開されているもの。サイトに合わせて縮小した。\n・Clementina「Jet of drinking water」CC BY-SA 3.0\nライセンス：CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0/"
    }
   ]
  },
@@ -3761,6 +4021,13 @@
    {
     "type": "p",
     "text": "さて、ここで勘のいい慶應生ならお気づきかと思うが、これは紅茶花伝を大量に購入することで学費を回収できるということである。"
+   },
+   {
+    "type": "photo",
+    "src": "/images/photos/kocha-night.jpg",
+    "caption": "学費を回収する人々のイメージ（写真：Andrea Belvedere／CC BY 2.0）",
+    "w": 1000,
+    "h": 666
    },
    {
     "type": "p",
@@ -3846,6 +4113,14 @@
       "value": "普通に学費を払った方が安い。"
      }
     ]
+   },
+   {
+    "type": "h3",
+    "text": "写真の作者とライセンス"
+   },
+   {
+    "type": "p",
+    "text": "写真はWikimedia Commonsで公開されているもの。サイトに合わせて縮小した。\n・Andrea Belvedere「Vending (45441139622)」CC BY 2.0\nライセンス：CC BY 2.0 https://creativecommons.org/licenses/by/2.0/"
    }
   ]
  },
@@ -3882,6 +4157,13 @@
    {
     "type": "p",
     "text": "慶應義塾大学にはトイレがある。しかも、何回利用しても追加で料金を請求されることはない。"
+   },
+   {
+    "type": "photo",
+    "src": "/images/photos/toilet-panel.jpg",
+    "caption": "日本のトイレの操作パネル。SFCのものではない（写真：Armin Kübelbeck／CC BY-SA 3.0）",
+    "w": 1000,
+    "h": 697
    },
    {
     "type": "p",
@@ -3983,6 +4265,14 @@
       "value": "慶應義塾大学の入学試験に合格することよりも難しい可能性がある。"
      }
     ]
+   },
+   {
+    "type": "h3",
+    "text": "写真の作者とライセンス"
+   },
+   {
+    "type": "p",
+    "text": "写真はWikimedia Commonsで公開されているもの。サイトに合わせて縮小した。\n・Armin Kübelbeck「Modern japanese toilet」CC BY-SA 3.0\nライセンス：CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0/"
    }
   ]
  },
@@ -4136,6 +4426,13 @@
    {
     "type": "p",
     "text": "『グーテンベルク42行聖書』である。"
+   },
+   {
+    "type": "photo",
+    "src": "/images/photos/gutenberg-bible.jpg",
+    "caption": "グーテンベルク聖書。写真はニューヨーク公共図書館のもの（写真：Joshua Keller／CC BY 2.0）",
+    "w": 1000,
+    "h": 666
    },
    {
     "type": "p",
@@ -4318,6 +4615,14 @@
    {
     "type": "p",
     "text": "・慶應義塾大学メディアセンター デジタルコレクション https://dcollections.lib.keio.ac.jp/"
+   },
+   {
+    "type": "h3",
+    "text": "写真の作者とライセンス"
+   },
+   {
+    "type": "p",
+    "text": "写真はWikimedia Commonsで公開されているもの。サイトに合わせて縮小した。\n・Joshua Keller「Gutenberg Bible, New York Public Library, USA. Pic 01」CC BY 2.0\nライセンス：CC BY 2.0 https://creativecommons.org/licenses/by/2.0/"
    }
   ]
  },
@@ -4358,6 +4663,13 @@
    {
     "type": "p",
     "text": "学内を歩いていると普通に遭遇するので忘れがちであるが、この人たちは特定の学問領域について極めて高度な専門知識を有する人間である。しかも、慶應生は教授に話しかけるたびに追加で料金を請求されることがない。"
+   },
+   {
+    "type": "photo",
+    "src": "/images/photos/professor-room.jpg",
+    "caption": "教授が現れる場所の例。写真は別の大学の講義室（写真：Koichi Oda／CC BY-SA 2.0）",
+    "w": 1000,
+    "h": 929
    },
    {
     "type": "p",
@@ -4930,6 +5242,14 @@
    {
     "type": "p",
     "text": "・JREC-IN Portal 慶應義塾大学薬学部 教授公募情報"
+   },
+   {
+    "type": "h3",
+    "text": "写真の作者とライセンス"
+   },
+   {
+    "type": "p",
+    "text": "写真はWikimedia Commonsで公開されているもの。サイトに合わせて縮小した。\n・Koichi Oda「臨場感のある講義室」CC BY-SA 2.0\nライセンス：CC BY-SA 2.0 https://creativecommons.org/licenses/by-sa/2.0/"
    }
   ]
  },
@@ -5046,6 +5366,13 @@
    {
     "type": "p",
     "text": "月まであと約9,647kmというところで学費の回収が終了する。"
+   },
+   {
+    "type": "photo",
+    "src": "/images/photos/stairs-moon.jpg",
+    "caption": "目的地。あと約9,647km（写真：Gregory H. Revera／CC BY-SA 3.0）",
+    "w": 1000,
+    "h": 950
    },
    {
     "type": "p",
@@ -5243,6 +5570,14 @@
       "value": "月に行くために慶應義塾大学に入学したわけではない。"
      }
     ]
+   },
+   {
+    "type": "h3",
+    "text": "写真の作者とライセンス"
+   },
+   {
+    "type": "p",
+    "text": "写真はWikimedia Commonsで公開されているもの。サイトに合わせて縮小した。\n・Gregory H. Revera「FullMoon2010」CC BY-SA 3.0\nライセンス：CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0/"
    }
   ]
  },
@@ -5287,6 +5622,13 @@
    {
     "type": "p",
     "text": "一般的な人間は、外出先で突然雨に降られた場合、コンビニエンスストアなどでビニール傘を購入する。しかし、慶應生は大学の建物で雨宿りをすることによって、この出費を回避することができる。"
+   },
+   {
+    "type": "photo",
+    "src": "/images/photos/rain-umbrella.jpg",
+    "caption": "ビニール傘。500円の節約になる（写真：freddie marriage／CC0）",
+    "w": 1000,
+    "h": 666
    },
    {
     "type": "p",
@@ -5581,6 +5923,14 @@
    {
     "type": "p",
     "text": "※本来購入する予定のなかった傘の価格を節約額として計上することはできないが、本記事では既にグーテンベルク聖書を閲覧することで7億8,000万円の学費を回収しているため、今更この問題について議論することは控えたい。"
+   },
+   {
+    "type": "h3",
+    "text": "写真の作者とライセンス"
+   },
+   {
+    "type": "p",
+    "text": "写真はWikimedia Commonsで公開されているもの。サイトに合わせて縮小した。\n・freddie marriage「Clear Umbrella Rain Liverpool (Unsplash)」CC0"
    }
   ]
  },
@@ -5617,6 +5967,13 @@
    {
     "type": "p",
     "text": "慶應義塾大学には教授だけでなく、学生もいる。"
+   },
+   {
+    "type": "photo",
+    "src": "/images/photos/talk-friends.jpg",
+    "caption": "会話の例。全員スマホを見ているが、学費は回収中である（写真：Jean-Pierre Dalbéra／CC BY 2.0）",
+    "w": 1000,
+    "h": 666
    },
    {
     "type": "p",
@@ -5982,6 +6339,14 @@
    {
     "type": "p",
     "text": "※話し相手サービスの料金は試算上の仮定であり、友人との会話を市場価格で評価できるわけではない。また、集団での会話を全員間の個別サービスとして重複計上しているため、経済効果は完全に架空のものである。友人とは学費のことなど考えず、普通に仲良くしていただきたい。"
+   },
+   {
+    "type": "h3",
+    "text": "写真の作者とライセンス"
+   },
+   {
+    "type": "p",
+    "text": "写真はWikimedia Commonsで公開されているもの。サイトに合わせて縮小した。\n・Jean-Pierre Dalbéra「Conversation (Palais de Tokyo)」CC BY 2.0\nライセンス：CC BY 2.0 https://creativecommons.org/licenses/by/2.0/"
    }
   ]
  }
