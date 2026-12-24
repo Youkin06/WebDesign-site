@@ -86,6 +86,42 @@
     "text": "アルファベットだらけで目がすべった人は、「ほとんどがPLA用」とだけ覚えて帰ればいい。"
    },
    {
+    "type": "photo",
+    "src": "/images/photos/3dprinter-p1s.jpg",
+    "caption": "メディセンにもあるP1Sで、黄色いリボンを出力しているところ（写真：Nizzan Cohen／CC BY 4.0）",
+    "w": 960,
+    "h": 432
+   },
+   {
+    "type": "h3",
+    "text": "買うと、いくらするのか"
+   },
+   {
+    "type": "table",
+    "head": [
+     "機種",
+     "買った場合の値段（税込）"
+    ],
+    "rows": [
+     [
+      "Bambu Lab P2S",
+      "109,000円（公式ストア）"
+     ],
+     [
+      "Bambu Lab P1S",
+      "セールで69,000円、通常109,000円（公式ストア）"
+     ],
+     [
+      "Ultimaker S7",
+      "1,399,000円（2023年の発売時）"
+     ]
+    ]
+   },
+   {
+    "type": "p",
+    "text": "お気づきだろうか。Ultimaker S7だけ、桁がひとつ違う。1年分の学費に迫る機械が、無料で使えるのである。"
+   },
+   {
     "type": "h3",
     "text": "で、何が作れるのか"
    },
@@ -95,7 +131,39 @@
    },
    {
     "type": "p",
+    "text": "文字だけではピンとこないので、3Dプリンターで実際に作られたものを見てほしい。メディセンで作ったものではないが、同じように樹脂を積み上げて作られている。"
+   },
+   {
+    "type": "photo",
+    "src": "/images/photos/3dprinter-bowl.jpg",
+    "caption": "器。ねじれた形も、そのまま出てくる（写真：Sumanbargavr／CC BY-SA 4.0）",
+    "w": 960,
+    "h": 720
+   },
+   {
+    "type": "photo",
+    "src": "/images/photos/3dprinter-vase.jpg",
+    "caption": "花瓶。ろくろを回した経験はいらない（写真：Sumanbargavr／CC BY-SA 4.0）",
+    "w": 960,
+    "h": 960
+   },
+   {
+    "type": "photo",
+    "src": "/images/photos/3dprinter-cat.jpg",
+    "caption": "招き猫。学費も招いてほしい（写真：Sumanbargavr／CC BY-SA 4.0）",
+    "w": 960,
+    "h": 720
+   },
+   {
+    "type": "p",
     "text": "流れはシンプルだ。データを用意して、専用ソフトのBambu Studioで読み込み、印刷して、待つ。データを自分で作れなくても、PrintablesやThingiverseといったサイトで配られているものを使える。形式はSTLがおすすめ。"
+   },
+   {
+    "type": "photo",
+    "src": "/images/photos/3dprinter-print.jpg",
+    "caption": "造形中の様子。下から少しずつ積み上がっていく（写真：HRostamani／CC BY-SA 4.0）",
+    "w": 960,
+    "h": 432
    },
    {
     "type": "p",
@@ -152,6 +220,10 @@
    },
    {
     "type": "p",
+    "text": "・価格：Bambu Lab公式ストア https://jp.store.bambulab.com/ 、MONOist（Ultimaker S7の発売時価格） https://monoist.itmedia.co.jp/mn/spv/2302/06/news012.html （2026年12月24日に検索で確認。値段は変わることがある）"
+   },
+   {
+    "type": "p",
     "text": "・SFCメディアセンター「ファブスペース」 https://www.lib.keio.ac.jp/sfc/facilities/fabspace.html （2026年12月24日確認）"
    },
    {
@@ -161,6 +233,14 @@
    {
     "type": "p",
     "text": "・Bambu Studio 利用マニュアル https://avcon.sfc.keio.ac.jp/manual/fab/pdf/BambuStudio_Guide.pdf"
+   },
+   {
+    "type": "h3",
+    "text": "写真の作者とライセンス"
+   },
+   {
+    "type": "p",
+    "text": "写真はWikimedia Commonsで公開されているもの。サイトに合わせて縮小した。\n・Nizzan Cohen「3D print Yellow ribbons」CC BY 4.0\n・Sumanbargavr「3D PRINTED BOWL」CC BY-SA 4.0\n・Sumanbargavr「3D PRINTED VASE」CC BY-SA 4.0。切り抜いて使用\n・Sumanbargavr「3d printed Cat」CC BY-SA 4.0\n・HRostamani「3D Printing an Object using FDM Printer」CC BY-SA 4.0\nライセンス：CC BY 4.0 https://creativecommons.org/licenses/by/4.0/、CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/"
    }
   ]
  },
@@ -198,6 +278,24 @@
     "text": "メディアセンターのファブスペースにあるのは、6色の糸を使えるBrotherのデジタル刺しゅうミシンが2台（PR680WとPR650e）。利用は無料で、刺しゅう糸まで無料。持っていくのは、布とやる気だけでいい。"
    },
    {
+    "type": "photo",
+    "src": "/images/photos/embroidery-machine.jpg",
+    "caption": "刺しゅう機が動いている様子。写真は工場の大型機で、メディセンの機種とは違う（写真：Srini297／CC BY-SA 4.0）",
+    "w": 873,
+    "h": 1000
+   },
+   {
+    "type": "h3",
+    "text": "どんなものが作れるのか"
+   },
+   {
+    "type": "photo",
+    "src": "/images/photos/embroidery-patch.jpg",
+    "caption": "刺しゅうのワッペンの例。メディセンの機械で作ったものではないが、糸だけでここまで描ける（写真：Windmemories／CC BY-SA 4.0）",
+    "w": 960,
+    "h": 640
+   },
+   {
     "type": "points",
     "rows": [
      {
@@ -219,6 +317,14 @@
     "text": "つまり、自分で着る一枚を作るのはいいが、作って売るのはだめ。ブランドの立ち上げは、卒業してからにしよう。"
    },
    {
+    "type": "h3",
+    "text": "買うと、いくらするのか"
+   },
+   {
+    "type": "p",
+    "text": "PR680Wの日本での値段は見つけられなかった。アメリカのBest Buyでは12,999.99ドルで売られている。1ドル150円と仮定すると約195万円。1年分の学費を超える。それが、糸代まで無料で使えるのである。"
+   },
+   {
     "type": "points",
     "rows": [
      {
@@ -237,11 +343,23 @@
    },
    {
     "type": "p",
+    "text": "・価格：Best Buy「Brother PR680W」 https://www.bestbuy.com/product/brother-pr680w-6-needle-embroidery-machine/J7CJ38Z6WL （2026年12月24日に検索で確認）"
+   },
+   {
+    "type": "p",
     "text": "・SFCメディアセンター「ファブスペース」 https://www.lib.keio.ac.jp/sfc/facilities/fabspace.html （2026年12月24日確認）"
    },
    {
     "type": "p",
     "text": "・AV機器・ファブスペースの案内 https://avcon.sfc.keio.ac.jp/manual/av_fab_info.pdf"
+   },
+   {
+    "type": "h3",
+    "text": "写真の作者とライセンス"
+   },
+   {
+    "type": "p",
+    "text": "写真はWikimedia Commonsで公開されているもの。サイトに合わせて縮小した。\n・Srini297「Embroidery machine」CC BY-SA 4.0。切り抜いて使用\n・Windmemories「20240730 Embroidered patch of rank badge」CC BY-SA 4.0\nライセンス：CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/"
    }
   ]
  },
@@ -275,6 +393,42 @@
     "text": "液タブとは、画面に直接ペンで描き込める板のこと。画面のない「板タブ」は、手元の板に描いて目は別のモニターを見る。液タブは、線がペン先の真下に出る。紙に描く感覚に近いので、イラストはもちろん、手書きのノートや資料作り、画像や動画の編集にも使える。"
    },
    {
+    "type": "photo",
+    "src": "/images/photos/pentab-desk.jpg",
+    "caption": "液タブを置いた机の例。写真はWacom Cintiq 22HD（写真：Norbert Levajsics／CC0）",
+    "w": 960,
+    "h": 640
+   },
+   {
+    "type": "h3",
+    "text": "どんな絵が描けるのか"
+   },
+   {
+    "type": "photo",
+    "src": "/images/photos/pentab-draw.jpg",
+    "caption": "Wacom Cintiq 13HDで下書きをしているところ（写真：David Revoy／CC BY 4.0）",
+    "w": 960,
+    "h": 540
+   },
+   {
+    "type": "photo",
+    "src": "/images/photos/pentab-sunset.jpg",
+    "caption": "お絵描きソフトのKritaで描かれた風景（写真：Raghukamath／CC BY-SA 4.0）",
+    "w": 960,
+    "h": 540
+   },
+   {
+    "type": "photo",
+    "src": "/images/photos/pentab-alice.jpg",
+    "caption": "デジタルで描かれた『不思議の国のアリス』。使った機材は不明（写真：David Revoy／CC BY 4.0）",
+    "w": 680,
+    "h": 1000
+   },
+   {
+    "type": "p",
+    "text": "もちろん、液タブを置いた瞬間にこの絵が描けるわけではない。そこは練習である。"
+   },
+   {
     "type": "p",
     "text": "買うと高い機材なので、「絵を描いてみたいけど、いきなり買うのは…」という人の練習台にちょうどいい。"
    },
@@ -306,6 +460,14 @@
    {
     "type": "p",
     "text": "・ワコムストア Wacom Cintiq https://estore.wacom.jp/ja-JP/category/pen-displays/wacom-cintiq.html"
+   },
+   {
+    "type": "h3",
+    "text": "写真の作者とライセンス"
+   },
+   {
+    "type": "p",
+    "text": "写真はWikimedia Commonsで公開されているもの。サイトに合わせて縮小した。\n・Norbert Levajsics「Wacom Cintiq 22HD workspace 2 (Unsplash)」CC0\n・David Revoy「Penciling on Wacom Cintiq 13HD」CC BY 4.0\n・Raghukamath「Sunset - Landscape digital painting made in krita」CC BY-SA 4.0\n・David Revoy「Alice in Wonderland」CC BY 4.0\nライセンス：CC BY 4.0 https://creativecommons.org/licenses/by/4.0/、CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/"
    }
   ]
  },
@@ -407,6 +569,113 @@
    },
    {
     "type": "h3",
+    "text": "一眼カメラで、どんな写真が撮れるのか"
+   },
+   {
+    "type": "p",
+    "text": "ここに載せるのは、SFCで借りられるのと同じ機種で、実際に撮られた写真である。レンズは撮った人によって違う。"
+   },
+   {
+    "type": "p",
+    "text": "まずはCanon EOS R6 Mark II。この記事のいちばん上に写っているカメラだ。"
+   },
+   {
+    "type": "photo",
+    "src": "/images/photos/camera-r6-iguana.jpg",
+    "caption": "EOS R6 Mark IIで撮ったイグアナ。うろこの1枚ずつまで写る（写真：Charles J. Sharp／CC BY-SA 4.0）",
+    "w": 1000,
+    "h": 595
+   },
+   {
+    "type": "p",
+    "text": "次に、Sony α6700。R6 Mark IIより小さめのカメラだ。"
+   },
+   {
+    "type": "photo",
+    "src": "/images/photos/camera-a6700.jpg",
+    "caption": "Sony α6700（写真：Henry Söderlund／CC BY 2.0）",
+    "w": 1000,
+    "h": 666
+   },
+   {
+    "type": "photo",
+    "src": "/images/photos/camera-a6700-dawn.jpg",
+    "caption": "α6700で撮った、イタリアの町オルヴィエートの夜明け（写真：Andrew Parlette／CC BY 4.0）",
+    "w": 1000,
+    "h": 666
+   },
+   {
+    "type": "photo",
+    "src": "/images/photos/camera-a6700-heron.jpg",
+    "caption": "α6700で撮った、魚をつかまえた瞬間のアオサギ（写真：Ralf Hüsges／CC BY 2.0）",
+    "w": 1000,
+    "h": 666
+   },
+   {
+    "type": "h3",
+    "text": "本格的な映像の現場は、こんな感じ"
+   },
+   {
+    "type": "p",
+    "text": "下の2枚は、プロの現場で使われるシネマカメラ。SFCで借りられる機種ではないが、三脚に載せて、マイクをつないで、という構えは同じである。"
+   },
+   {
+    "type": "photo",
+    "src": "/images/photos/camera-cinema.jpg",
+    "caption": "Blackmagicのシネマカメラ。貸出の機種ではない（写真：Syced／CC0）",
+    "w": 960,
+    "h": 723
+   },
+   {
+    "type": "photo",
+    "src": "/images/photos/camera-tripod.jpg",
+    "caption": "三脚に載せたシネマカメラ。貸出の機種ではない（写真：Hidalgo944／CC BY-SA 4.0）",
+    "w": 960,
+    "h": 1000
+   },
+   {
+    "type": "h3",
+    "text": "買うと、いくらするのか"
+   },
+   {
+    "type": "table",
+    "head": [
+     "機種",
+     "買った場合の値段（税込）"
+    ],
+    "rows": [
+     [
+      "Panasonic AG-CX370",
+      "497,000円（フジヤカメラ、バッテリー付きのセット）"
+     ],
+     [
+      "Sony FX2",
+      "416,900円（メーカー希望小売価格）"
+     ],
+     [
+      "Canon EOS R6 Mark II",
+      "319,000円（キヤノン公式）"
+     ],
+     [
+      "Canon XA60",
+      "239,800円（ビックカメラ）"
+     ],
+     [
+      "Panasonic HC-X2000",
+      "233,000円（価格.comの最安）"
+     ],
+     [
+      "Sony α6700",
+      "229,900円（ヨドバシ.com）"
+     ]
+    ]
+   },
+   {
+    "type": "p",
+    "text": "AG-CX370以外は本体だけの値段で、一眼はここにレンズ代が乗る。EOS R6 Mark IIの本体だけで、1年分の学費の約20%。買う前に借りて試す理由としては、十分である。"
+   },
+   {
+    "type": "h3",
     "text": "借り方"
    },
    {
@@ -489,6 +758,10 @@
    },
    {
     "type": "p",
+    "text": "・値段：ソニー https://www.sony.jp/pro-cam/products/ILME-FX2B 、キヤノン https://personal.canon.jp/product/camera/eos/r6mk2 、ビックカメラ、価格.com、ヨドバシ.com、フジヤカメラ（2026年12月24日に検索で確認。値段は変わることがある）"
+   },
+   {
+    "type": "p",
     "text": "・SFCメディアセンター「AV機器の貸出」 https://www.lib.keio.ac.jp/sfc/service/avcir.html （2026年12月24日確認）"
    },
    {
@@ -500,8 +773,12 @@
     "text": "・東京カメラ機材レンタル https://tokyo-camera.jp/panasonic-hc-x2000/ 、https://tokyo-camera.jp/canon-eos-r6-mark-ii/ （2026年12月24日確認）"
    },
    {
+    "type": "h3",
+    "text": "写真の作者とライセンス"
+   },
+   {
     "type": "p",
-    "text": "・写真：Dinkun Chen「Canon EOS R6 Mark II+RF 24-105mm f4-7.1 IS STM」（Wikimedia Commons、CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/）。サイトの大きさに合わせて切り抜いた"
+    "text": "写真はWikimedia Commonsで公開されているもの。サイトに合わせて縮小した。\n・Dinkun Chen「Canon EOS R6 Mark II+RF 24-105mm f4-7.1 IS STM」CC BY-SA 4.0（いちばん上の写真）。切り抜いて使用\n・Charles J. Sharp「Black iguana (Ctenosaura similis) Cayo」CC BY-SA 4.0\n・Henry Söderlund「Sony A6700」CC BY 2.0\n・Andrew Parlette「Dawn from the Fortezza, Orvieto」CC BY 4.0\n・Ralf Hüsges「Graureiher beim Fischfang」CC BY 2.0\n・Syced「Blackmagic camera」CC0\n・Hidalgo944「Blackmagic-URSA-mini-on-a-tripod」CC BY-SA 4.0。切り抜いて使用\nライセンス：CC BY 2.0 https://creativecommons.org/licenses/by/2.0/、CC BY 4.0 https://creativecommons.org/licenses/by/4.0/、CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/"
    }
   ]
  },
@@ -911,6 +1188,13 @@
     "text": "しかも、学部生が借りられる冊数に制限はない。何冊でもいい。期間は基本14日で、延滞すると1冊につき1日10円かかる（資料の種類によって条件は変わる）。なお、借りた分は今回の年間バリューには入れていない。"
    },
    {
+    "type": "photo",
+    "src": "/images/photos/books-shelf.jpg",
+    "caption": "本棚のイメージ。写真は東京の三康図書館で、メディセンではない（写真：Eugene Ormandy／CC BY-SA 4.0）",
+    "w": 960,
+    "h": 720
+   },
+   {
     "type": "h3",
     "text": "【おまけ】本だけで学費を取り返すには、毎日5.8冊読もう"
    },
@@ -981,6 +1265,14 @@
    {
     "type": "p",
     "text": "・慶應義塾大学メディアセンター「学部生・大学院生の方」 https://www.lib.keio.ac.jp/services/student.html （2026年12月24日確認）"
+   },
+   {
+    "type": "h3",
+    "text": "写真の作者とライセンス"
+   },
+   {
+    "type": "p",
+    "text": "写真はWikimedia Commonsで公開されているもの。サイトに合わせて縮小した。\n・Eugene Ormandy「Books in Sanko Library」CC BY-SA 4.0\nライセンス：CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/"
    }
   ]
  },
