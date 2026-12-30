@@ -27,8 +27,9 @@
 
   --font-sans: var(--font-zen-kaku), "Hiragino Sans", "Noto Sans JP", sans-serif;
   --font-dela: var(--font-dela-gothic), var(--font-zen-kaku), sans-serif;
-  --font-rock: var(--font-rocknroll), var(--font-zen-kaku), sans-serif;
-  --font-yusei: var(--font-yusei-magic), var(--font-zen-kaku), sans-serif;
+  /* 見出し・強調は全ページ Dela Gothic One にそろえる（ようへいの依頼）。font-rock・font-yusei も同じ字になる */
+  --font-rock: var(--font-dela-gothic), var(--font-zen-kaku), sans-serif;
+  --font-yusei: var(--font-dela-gothic), var(--font-zen-kaku), sans-serif;
   --font-inter: var(--font-inter), sans-serif;
 
   --shadow-hard: 6px 6px 0 0 var(--color-ink);
