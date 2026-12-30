@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { LikeCount } from "@/components/like";
-import { allNeta, categories, netaHref, noLabel, thumbMd, type CategoryKey, type Neta } from "@/lib/neta";
+import { allNeta, categories, netaHref, thumbMd, type CategoryKey, type Neta } from "@/lib/neta";
 
 const keys = Object.keys(categories) as CategoryKey[];
 
@@ -61,7 +61,7 @@ export function NetaList({ q = "", initial = null }: { q?: string; initial?: str
           return (
             <li key={n.slug} className="animate-fade-up" style={{ animationDelay: `${Math.min(i, 12) * 50}ms` }}>
               <Link href={netaHref(n.slug)} className="group block">
-                <div className="overflow-hidden rounded-md">
+                <div className="overflow-hidden">
                   <Image src={thumbMd(n.slug)} alt="" width={760} height={428} className="aspect-[357/200] w-full object-cover transition-transform duration-500 group-hover:scale-105" />
                 </div>
                 <div className="mt-3 flex gap-2.5">
@@ -70,7 +70,6 @@ export function NetaList({ q = "", initial = null }: { q?: string; initial?: str
                   </span>
                   <div className="min-w-0">
                     <p className="text-[15px] leading-snug font-black group-hover:text-red">{n.title}</p>
-                    <p className="mt-1 text-xs font-bold text-subtle">{noLabel(n.no)}</p>
                     <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                       {n.tags.map((t) => (
                         <span key={t.label} className="rounded-full border-[1.5px] bg-white px-2 py-px text-[11px] font-black" style={{ borderColor: t.color, color: t.color }}>
