@@ -817,6 +817,7 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
       renderer.toneMappingExposure = lerp(1.0, 1.15, nv);
       fog.color.lerpColors(fogDay, fogNight, nv);
       fogUniforms.fogSunColor.value.lerpColors(fogSunDay, fogSunNight, nv);
+      fogUniforms.fogCloud.value = 0;
       su.uNight.value = nv;
       su.uTime.value = now / 1000;
       su.uFog.value.copy(fog.color);
@@ -835,8 +836,9 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
       renderer.toneMappingExposure = 1;
       fog.color.set(look.fog[0]).lerp(tmpC.set(look.fog[1]), nv);
       fogUniforms.fogSunColor.value.copy(fog.color);
-      // 周りの地面は陰影がないので、夜は色そのものを暗くする
-      tOuterBasic.color.set(look.outside).multiplyScalar(lerp(1, 0.2, nv));
+      fogUniforms.fogCloud.value = (look.mistCloud ?? 0) * (1 - nv);
+      // 周りの地面は陰影がないので、夜は色そのものを暗くし、夜の霧の紺に寄せる（明るい地面が残って浮かないように）
+      tOuterBasic.color.set(look.outside).multiplyScalar(lerp(1, 0.25, nv)).lerp(tmpC.set(look.fog[1]), nv * 0.7);
       applySkyLook(toonSky, look, nv);
       toonSky.uniforms.uSun.value.copy(sunDir);
       toonSky.uniforms.uTime.value = now / 1000;

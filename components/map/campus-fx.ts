@@ -14,6 +14,8 @@ export const fogUniforms = {
   fogCenter: { value: new THREE.Vector2(-40, 40) },
   fogRing: { value: new THREE.Vector2(330, 620) },
   fogTime: { value: 0 },
+  // 霧の輪のムラを、白い雲のように明るく塗る割合（イラストの昼だけ使う）
+  fogCloud: { value: 0 },
 };
 
 export function installFog() {
@@ -27,6 +29,7 @@ export function installFog() {
   uniform vec3 fogSunDir;
   uniform vec3 fogSunColor;
   uniform float fogHeight;
+  uniform float fogCloud;
   uniform vec2 fogCenter;
   uniform vec2 fogRing;
   uniform float fogTime;
@@ -63,7 +66,8 @@ export function installFog() {
     float rd = length(vFogWorld.xz - fogCenter);
     float ring = smoothstep(fogRing.x, fogRing.y, rd + (mist - 0.5) * 160.0);
     fogFactor = max(fogFactor, ring);
-    fcol *= 0.88 + mist * 0.3;
+    fcol *= mix(0.88 + mist * 0.3, 1.0, fogCloud);
+    fcol = mix(fcol, vec3(1.0, 0.995, 0.97), smoothstep(0.5, 0.7, mist) * fogCloud);
   }
   gl_FragColor.rgb = mix(gl_FragColor.rgb, fcol, clamp(fogFactor, 0.0, 1.0));
 #endif`;

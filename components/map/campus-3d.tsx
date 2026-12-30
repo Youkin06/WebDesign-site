@@ -113,14 +113,30 @@ export function Campus3D({ selected, onSelect, fallbackSvg, control }: Props) {
     styleRef.current = style;
     sceneRef.current?.setStyle(style);
   }, [style, state]);
+  // スマホの「見た目」メニュー。外を押すか Esc で閉じる
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDown = (e: PointerEvent) => {
+      if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenuOpen(false);
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [menuOpen]);
   const chooseStyle = (s: MapStyle) => {
     setStyle(s);
     saveMapStyle(s);
+    setMenuOpen(false);
   };
   const nightOn = night && styleHasNight(style);
   const styleIndex = MAP_STYLES.findIndex((s) => s.key === style);
   const styleLabel = MAP_STYLES[styleIndex]?.label ?? "";
-  const nextStyle = MAP_STYLES[(styleIndex + 1) % MAP_STYLES.length].key;
 
   // 番号一覧から、その建物へ寄れるようにする
   useImperativeHandle(control, () => ({
@@ -191,16 +207,44 @@ export function Campus3D({ selected, onSelect, fallbackSvg, control }: Props) {
         </div>
       )}
 
-      {/* 上の操作。スマホでは見た目を 1 つのボタン（押すと次の見た目）にまとめ、1 段に収めて地図をふさがない */}
+      {/* 上の操作。スマホでは見た目を「見た目：〇〇 ▾」のメニューにまとめ、1 段に収めて地図をふさがない */}
       <div className="pointer-events-none absolute inset-x-2 top-2 z-[1000] flex items-start justify-between gap-1.5 sm:justify-end sm:gap-2">
-        <button
-          type="button"
-          onClick={() => chooseStyle(nextStyle)}
-          aria-label={`地図の見た目を切り替える（今は${styleLabel}。押すと${MAP_STYLES.find((s) => s.key === nextStyle)?.label}）`}
-          className="press pointer-events-auto min-h-11 border-2 border-ink bg-white px-2 text-[13px] font-black whitespace-nowrap shadow-[0_3px_0_0_#1a1a1a] sm:hidden"
-        >
-          ◐ {styleLabel}
-        </button>
+        <div ref={menuRef} className="pointer-events-auto relative sm:hidden">
+          <button
+            type="button"
+            onClick={() => setMenuOpen((v) => !v)}
+            aria-haspopup="true"
+            aria-expanded={menuOpen}
+            aria-controls="map-style-menu"
+            className="press min-h-11 border-2 border-ink bg-white px-2 text-[13px] font-black whitespace-nowrap shadow-[0_3px_0_0_#1a1a1a]"
+          >
+            見た目：{styleLabel} <span aria-hidden="true">{menuOpen ? "▴" : "▾"}</span>
+          </button>
+          {menuOpen && (
+            <div
+              id="map-style-menu"
+              role="group"
+              aria-label="地図の見た目を選ぶ"
+              className="absolute left-0 top-full mt-1.5 flex w-36 flex-col border-2 border-ink bg-white shadow-[0_3px_0_0_#1a1a1a]"
+            >
+              {MAP_STYLES.map((s) => {
+                const on = s.key === style;
+                return (
+                  <button
+                    key={s.key}
+                    type="button"
+                    onClick={() => chooseStyle(s.key)}
+                    aria-pressed={on}
+                    className={`flex min-h-11 items-center gap-1.5 border-b-2 border-ink px-2.5 text-left text-[13px] font-black last:border-b-0 ${on ? "bg-ink text-white" : "bg-white"}`}
+                  >
+                    <span aria-hidden="true" className={`w-3 ${on ? "text-yellow" : ""}`}>{on ? "●" : ""}</span>
+                    {s.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
         <div role="group" aria-label="地図の見た目" className="pointer-events-auto hidden gap-1 sm:flex">
           {MAP_STYLES.map((s) => {
             const on = s.key === style;

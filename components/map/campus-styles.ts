@@ -20,17 +20,20 @@ export type LandPalette = {
   parking: string;
   road: string;
   roadEdge: string;
-  roadEdgeW: number; // 道のふちの太さ（m）
+  // 道のふちの太さ（m）
+  roadEdgeW: number;
   roadLine: string;
   path: string;
   pathEdge: string;
   water: string;
-  areaEdge: string; // 芝生・林などのふちの線
+  // 芝生・林などのふちの線
+  areaEdge: string;
   areaEdgeW: number;
 };
 
 export type ToonLook = {
-  ramp: number[]; // トゥーンの陰影の段（光の当たり方 -1〜1 を左から右へ並べたもの）
+  // トゥーンの陰影の段（光の当たり方 -1〜1 を左から右へ並べたもの）
+  ramp: number[];
   smooth: boolean;
   land: LandPalette;
   paper: number; // 地面に重ねる紙・筆のムラ
@@ -75,6 +78,8 @@ export type ToonLook = {
   hemiI: Pair<number>;
   fog: Pair<string>;
   fogDensity: number;
+  // SFC の外を隠す霧の輪に、白い雲のムラを付ける割合（昼だけ）
+  mistCloud?: number;
   lampLevel: Pair<number>;
 };
 
@@ -104,7 +109,7 @@ export const LOOKS: Record<Exclude<MapStyle, "real">, ToonLook> = {
       areaEdgeW: 0.7,
     },
     paper: 1,
-    outside: "#e9e3c8",
+    outside: "#d2e6b6",
     wall: "#fbf3e2",
     roofs: ["#ec8a66", "#f2bf4f", "#86bde0", "#e9a0a8"],
     win: "#7aa4c4",
@@ -126,24 +131,27 @@ export const LOOKS: Record<Exclude<MapStyle, "real">, ToonLook> = {
     cars: true,
     lamps: true,
     sky: 1,
-    skyTop: ["#7fc2e6", "#1c2a57"],
-    skyHor: ["#fff1d2", "#4c4f86"],
-    cloud: ["#fffdf6", "#5a628f"],
-    cloudShade: ["#d9d3ec", "#3a416e"],
+    // 昼は低い角度から水色の空にする。夜は紺の空（紙の色に負けないよう濃いめ）
+    skyTop: ["#5fb4e8", "#101c48"],
+    skyHor: ["#dff0fa", "#2e3b7c"],
+    cloud: ["#fffdf6", "#3e4a84"],
+    cloudShade: ["#d6e2f2", "#2a3466"],
     skyLine: "#4a3a30",
     sunDisc: "#ffe9a8",
     grade: 1,
     bloom: [0.12, 0.5],
     sunDay: v3(-0.62, 0.62, 0.48),
     sunNight: v3(0.35, 0.55, -0.6),
-    sun: ["#fff1d6", "#9fb4ff"],
-    sunI: [1.9, 0.55],
-    hemiSky: ["#d9e4ff", "#45508a"],
-    hemiGround: ["#e8d6b0", "#2a2638"],
-    hemiI: [1.75, 0.9],
-    fog: ["#f3ead8", "#2c3263"],
-    fogDensity: 0.00016,
-    lampLevel: [0.15, 0.7],
+    sun: ["#fff1d6", "#8ea6ff"],
+    sunI: [1.9, 0.5],
+    hemiSky: ["#d9e4ff", "#3a4896"],
+    hemiGround: ["#e8d6b0", "#1a1a30"],
+    hemiI: [1.75, 0.8],
+    // 霧は薄く、SFC の外を隠す霧の輪は水色にして、四隅が青空と雲のように見えるようにする
+    fog: ["#b4daf1", "#1c2756"],
+    fogDensity: 0.00008,
+    mistCloud: 0.9,
+    lampLevel: [0.15, 0.8],
   },
   // サイトの世界観に合わせたポップ：太い黒フチ、赤・黄・ティール、2段のくっきりした陰影、網点
   pop: {
@@ -582,7 +590,8 @@ export function createToonSky() {
         vec3 d = normalize(vDir);
         float h = d.y;
         float t = clamp(h, 0.0, 1.0);
-        vec3 col = mix(uHor, uTop, smoothstep(0.0, 0.55, t));
+        // イラストは低い角度から青くして、最初のカメラからも青空が見えるようにする
+        vec3 col = mix(uHor, uTop, smoothstep(0.0, uStyle < 1.5 ? 0.28 : 0.55, t));
         float sd = dot(d, uSun);
         if (uStyle < 2.5 && h > 0.0) {
           vec2 uv = d.xz / (h + 0.12) * 0.75 + vec2(uTime * 0.004, uTime * 0.0015);
@@ -677,10 +686,12 @@ export function toonGradeShader() {
           // 画用紙の目と、水彩のにじみのようなムラ
           float paper = sn2(px * 0.5) * 0.45 + sn2(px * 1.3) * 0.35 + sn2(px * 3.1) * 0.2;
           float blot = sn2(px * 0.012) * 0.6 + sn2(px * 0.03) * 0.4;
-          c *= 0.955 + paper * 0.07;
-          c = mix(c, c * vec3(1.02, 1.0, 0.96), 0.5 + (blot - 0.5) * 0.6);
-          c = mix(vec3(l), c, 1.08);
-          c *= 1.0 - dot(q, q) * 0.35;
+          // ムラは 1.0 を中心にして、平均で暗くしない。夜はムラを弱めて、紺の空と窓の明かりを残す
+          float pk = 1.0 - uNight * 0.7;
+          c *= 1.0 + (paper - 0.5) * 0.07 * pk;
+          c = mix(c, c * vec3(1.015, 1.0, 0.985), (0.5 + (blot - 0.5) * 0.6) * pk);
+          c = mix(vec3(l), c, mix(1.08, 1.15, uNight));
+          c *= 1.0 - dot(q, q) * mix(0.18, 0.3, uNight);
         } else if (uStyle < 2.5) {
           // 鮮やかに。暗いところに網点を打つ（漫画の印刷のように）
           c = mix(vec3(l), c, 1.18);
