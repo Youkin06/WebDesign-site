@@ -4,7 +4,6 @@ import { LikeCount } from "@/components/like";
 import { MapPreview } from "@/components/map/map-preview";
 import { NetaCard } from "@/components/neta-card";
 import { Reveal } from "@/components/reveal";
-import { SearchBar } from "@/components/search-bar";
 import { SectionTitle } from "@/components/section-title";
 import { CategoryBand } from "@/components/top/category-band";
 import { Hero } from "@/components/top/hero";
@@ -26,7 +25,6 @@ export default function Home() {
       <p className="sr-only">本サイトは講義課題として制作したものです。</p>
       <Hero />
       <StatsBand />
-      <SearchBar />
       <Popular popular={bySlugs(popularSlugs)} hall={bySlugs(hallOfFameSlugs)} />
 
 

@@ -64,6 +64,16 @@ export function Popular({ popular, hall }: Props) {
         }));
         return;
       }
+      if (to > n) {
+        // 2周目の途中から先へ：速く押し続けると動きの終わりを待てないので、1周目の同じ位置に瞬間移動してから1枚送る
+        setAnimate(false);
+        setIndex(to - 1 - n);
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          setAnimate(true);
+          setIndex(to - n);
+        }));
+        return;
+      }
       setAnimate(true);
       setIndex(to);
     },
