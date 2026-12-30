@@ -341,6 +341,24 @@
     "text": "どんなものが作れるのか"
    },
    {
+    "type": "p",
+    "text": "Tシャツ、作業服、ユニフォーム、タオル、ハンカチ、バッグ、ワッペン。ブラザーの公式サイトでは、メディセンと同じPR650eで、Tシャツや作業服に直接刺しゅうしている店も紹介されている。"
+   },
+   {
+    "type": "photo",
+    "src": "/images/photos/embroidery-name.jpg",
+    "caption": "名前とワンポイントを入れたシャツの例（写真：Charlieheller／CC BY-SA 4.0）",
+    "w": 640,
+    "h": 490
+   },
+   {
+    "type": "photo",
+    "src": "/images/photos/embroidery-tshirt.jpg",
+    "caption": "文字とマークを入れたTシャツの例（写真：Basile Morin／CC BY-SA 4.0）",
+    "w": 960,
+    "h": 640
+   },
+   {
     "type": "photo",
     "src": "/images/photos/embroidery-patch.jpg",
     "caption": "刺しゅうのワッペンの例。メディセンの機械で作ったものではないが、糸だけでここまで描ける（写真：Windmemories／CC BY-SA 4.0）",
@@ -436,6 +454,10 @@
    },
    {
     "type": "p",
+    "text": "・作れるもの：ブラザー公式サイトの活用事例 https://www.brother.co.jp/product/pro-embroidery/navi/case/sacomworks/index.aspx 、https://www.brother.co.jp/product/pro-embroidery/navi/case/ito-sports/index.aspx （2026年12月30日確認）"
+   },
+   {
+    "type": "p",
     "text": "・SFCメディアセンター「ファブスペース」 https://www.lib.keio.ac.jp/sfc/facilities/fabspace.html （2026年12月24日確認）"
    },
    {
@@ -448,7 +470,7 @@
    },
    {
     "type": "p",
-    "text": "PR680WとPR650eの写真は、ブラザーの製品写真。\nワッペンの写真はWikimedia Commonsで公開されているもの。サイトに合わせて縮小した。\n・Windmemories「20240730 Embroidered patch of rank badge」CC BY-SA 4.0\nライセンス：CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/"
+    "text": "PR680WとPR650eの写真は、ブラザーの製品写真。\nほかの写真はWikimedia Commonsで公開されているもの。サイトに合わせて縮小した。\n・Windmemories「20240730 Embroidered patch of rank badge」CC BY-SA 4.0\n・Charlieheller「Mon breton design」CC BY-SA 4.0。切り抜いて使用\n・Basile Morin「Ambigram Zen Yes text with meditation pictogram, embroidered on a blue T-shirt」CC BY-SA 4.0\nライセンス：CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/"
    }
   ]
  },
@@ -1766,13 +1788,6 @@
     "text": "大学に入ると、高校までとは違い、レポートや論文を書く機会が一気に増える。しかし、いざ書こうとしても、文章の構成がうまくまとまらなかったり、何を根拠に議論を進めればよいのか分からなくなったりすることも少なくない。特に大学で初めて本格的なレポートを書く学生にとっては、なかなか難しい問題である。"
    },
    {
-    "type": "photo",
-    "src": "/images/photos/writing-stuck.jpg",
-    "caption": "書き出しが決まらないときのイメージ（写真：Aidan Meyer／CC0）",
-    "w": 1000,
-    "h": 666
-   },
-   {
     "type": "p",
     "text": "そんなときに頼りになるのが、このサービスだ。博士課程の学生は、学部生よりも長い期間研究に取り組んでおり、論文の執筆や研究の進め方についても豊富な経験を持っている。そうした先輩に直接相談できるのは、非常に心強い。"
    },
@@ -1884,14 +1899,6 @@
    {
     "type": "p",
     "text": "・WRCの旧サイト https://wrc.sfc.keio.ac.jp/?p=23 （相談できる内容とファイルの事前送付。2026年12月30日に検索で確認）"
-   },
-   {
-    "type": "h3",
-    "text": "写真の作者とライセンス"
-   },
-   {
-    "type": "p",
-    "text": "写真はWikimedia Commonsで公開されているもの。サイトに合わせて縮小した。\n・Aidan Meyer「Aidan Meyer 2017-01-03 (Unsplash)」CC0"
    }
   ]
  },
