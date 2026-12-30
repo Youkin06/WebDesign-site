@@ -8,7 +8,7 @@ type Props = {
   size?: "md" | "lg";
 };
 
-// サムネ・カテゴリ・タイトル・編集部・いいね のカード
+// サムネ・カテゴリ・タイトル・いいね のカード
 export function NetaCard({ neta, size = "md" }: Props) {
   const cat = categories[neta.category];
   const lg = size === "lg";

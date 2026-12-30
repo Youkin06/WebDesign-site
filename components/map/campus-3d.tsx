@@ -152,8 +152,8 @@ export function Campus3D({ selected, onSelect, fallbackSvg, control }: Props) {
                   on ? "bg-ink" : "bg-red group-hover:bg-flame"
                 }`}
               >
+                <span className={on ? "text-yellow" : ""}>★</span>
                 {p.label.split("（")[0]}
-                <span className={on ? "text-yellow" : ""}>★{countOf(p.key)}</span>
               </span>
               <span className="ml-1 h-5 w-[3px] bg-ink" />
             </button>
@@ -197,9 +197,6 @@ export function Campus3D({ selected, onSelect, fallbackSvg, control }: Props) {
         @media (prefers-reduced-motion: reduce) { .map3d-flag { animation: none; } }
       `}</style>
     </div>
-    <figcaption className="mt-1.5 text-[10px] font-bold leading-snug text-muted">
-      建物・地形：国土交通省 PLATEAU（藤沢市 2025年度）を加工して作成。航空写真：国土地理院。道・池・緑地・建物名：© OpenStreetMap contributors
-    </figcaption>
     </figure>
   );
 }

@@ -11,7 +11,7 @@ export default function NetaPage() {
   return (
     <div className="pattern-bg">
       <SearchBar />
-      <PageTitle title="記事一覧" lead="学費は1日あたり約4,300円。大学の設備と制度で、どこまで取り返せるか。" />
+      <PageTitle title="記事一覧" />
       <Suspense fallback={<NetaList />}>
         <NetaListFromParams />
       </Suspense>

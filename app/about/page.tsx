@@ -30,6 +30,9 @@ export default function AboutPage() {
         <h2 className="mt-2 font-rock text-2xl">数字と出典</h2>
         <p>載せる数字には出典と確認日を付けます。AIは文章の下書きに使っていますが、数字は人が公式ページで確認します。</p>
         <p className="text-xs font-bold text-subtle">学費の出典：慶應義塾 2026年度 大学学部学費。</p>
+        <p className="text-xs font-bold text-subtle">
+          キャンパスマップの出典：建物・地形は国土交通省 PLATEAU（藤沢市 2025年度）を加工して作成。航空写真：国土地理院。道・池・緑地・建物名：© OpenStreetMap contributors
+        </p>
         <h2 className="mt-2 font-rock text-2xl">制作チーム</h2>
         <dl className="grid grid-cols-[180px_1fr] gap-y-1 border-[3px] border-ink bg-white px-6 py-5 text-sm md:grid-cols-[218px_1fr]">
           {team.map(([role, who]) => (

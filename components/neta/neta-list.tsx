@@ -57,27 +57,16 @@ export function NetaList({ q = "", initial = null }: { q?: string; initial?: str
       )}
       <ul key={cat + q} className="mt-10 grid gap-x-6 gap-y-10 md:grid-cols-3">
         {list.map((n, i) => {
-          const c = categories[n.category];
           return (
             <li key={n.slug} className="animate-fade-up" style={{ animationDelay: `${Math.min(i, 12) * 50}ms` }}>
               <Link href={netaHref(n.slug)} className="group block">
                 <div className="overflow-hidden">
                   <Image src={thumbMd(n.slug)} alt="" width={760} height={428} className="aspect-[357/200] w-full object-cover transition-transform duration-500 group-hover:scale-105" />
                 </div>
-                <div className="mt-3 flex gap-2.5">
-                  <span className="grid size-8 shrink-0 place-items-center rounded-full text-xs font-black text-white" style={{ background: c.color }}>
-                    {c.short[0]}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-[15px] leading-snug font-black group-hover:text-red">{n.title}</p>
-                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                      {n.tags.map((t) => (
-                        <span key={t.label} className="rounded-full border-[1.5px] bg-white px-2 py-px text-[11px] font-black" style={{ borderColor: t.color, color: t.color }}>
-                          #{t.label}
-                        </span>
-                      ))}
-                      <LikeCount slug={n.slug} />
-                    </div>
+                <div className="mt-3">
+                  <p className="text-[15px] leading-snug font-black group-hover:text-red">{n.title}</p>
+                  <div className="mt-1.5">
+                    <LikeCount slug={n.slug} />
                   </div>
                 </div>
               </Link>
