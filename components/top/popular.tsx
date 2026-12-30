@@ -101,7 +101,11 @@ export function Popular({ popular, hall }: Props) {
   ];
 
   return (
-    <section className="border-y-4 border-ink bg-gradient-to-b from-sky to-[#7db8e8] px-4 pt-5 pb-6 md:px-20 md:pt-6">
+    <section className="relative isolate overflow-hidden border-y-4 border-ink bg-sky px-4 pt-5 pb-6 md:px-20 md:pt-6">
+      {/* 背景：SFC のキャンパスをイラストにしたもの（ようへいが用意した写真を Codex CLI で描き直した）。カードと字が読めるよう、少し暗くする */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/images/popular-bg.webp" alt="" loading="lazy" className="absolute inset-0 -z-10 h-full w-full object-cover object-[50%_60%]" />
+      <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-b from-black/10 via-transparent to-black/25" />
       <div role="tablist" className="flex justify-center gap-3.5 md:gap-10">
         {tabs.map((t) => (
           <button
