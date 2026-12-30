@@ -5,20 +5,15 @@ import { MapPreview } from "@/components/map/map-preview";
 import { NetaCard } from "@/components/neta-card";
 import { Reveal } from "@/components/reveal";
 import { SectionTitle } from "@/components/section-title";
-import { CategoryBand } from "@/components/top/category-band";
 import { Hero } from "@/components/top/hero";
 import { Popular } from "@/components/top/popular";
 import { StatsBand } from "@/components/top/stats-band";
 import "@/components/top/top.css";
-import { allNeta, bySlugs, categories, getNeta, hallOfFameSlugs, netaHref, newSlugs, popularSlugs, thumbMd, type CategoryKey } from "@/lib/neta";
+import { allNeta, bySlugs, categories, getNeta, hallOfFameSlugs, netaHref, newSlugs, popularSlugs, thumbMd } from "@/lib/neta";
 
 export default function Home() {
   const feat = getNeta("tau")!;
   const news = bySlugs(newSlugs.filter((s) => s !== feat.slug));
-  const counts = Object.keys(categories).map((key) => ({
-    key: key as CategoryKey,
-    count: allNeta.filter((n) => n.category === key).length,
-  }));
 
   return (
     <>
@@ -43,8 +38,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* カテゴリ帯 */}
-      <CategoryBand counts={counts} />
       <div aria-hidden className="h-3.5 bg-[length:16px_14px] bg-[linear-gradient(135deg,#1a1a1a_25%,transparent_25%),linear-gradient(225deg,#1a1a1a_25%,transparent_25%)] bg-paper" />
 
       {/* 新着ネタ */}
