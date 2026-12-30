@@ -15,9 +15,6 @@ export function Hero() {
         <div className="hero-card relative w-[342px] md:w-[615px]">
           <div className="relative aspect-[342/356] rounded-[36px] border-[3px] border-ink bg-cream shadow-[10px_12px_0_#1a1a1a,10px_12px_0_6px_#ffd52e] md:aspect-square md:rounded-[56px] md:shadow-[16px_18px_0_#1a1a1a,16px_18px_0_8px_#ffd52e]">
             <CoinRim className="hero-ring absolute inset-x-0 top-[12%] mx-auto w-[73%] md:top-[15%] md:w-[65%]" />
-            <p className="hero-pop absolute top-[6%] left-1/2 w-max -translate-x-1/2 font-dela text-lg text-flame [-webkit-text-stroke:4px_#fff] [paint-order:stroke_fill] md:top-[11%] md:text-4xl">
-              SFC生のための学費回収メディア
-            </p>
             {/* 「学費／回収」のロゴ（Codex CLI で作った画像）。後ろのリングは回り続ける。キランと光るのは赤い字とコインだけ（黒いフチまで光らせると字が明るくなって黒く戻って見えるため） */}
             <div className="hero-logo absolute inset-x-0 top-[21%] mx-auto w-[54%] md:top-[19.5%] md:w-[56%]">
               <div className="hero-logo-float relative">

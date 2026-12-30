@@ -26,7 +26,6 @@ export default function Home() {
       <p className="sr-only">本サイトは講義課題として制作したものです。</p>
       <Hero />
       <StatsBand />
-      <p className="bg-ink py-1.5 text-center text-xs font-bold text-footer-text">本サイトは講義課題として制作したものです。</p>
       <SearchBar />
       <Popular popular={bySlugs(popularSlugs)} hall={bySlugs(hallOfFameSlugs)} />
 
@@ -105,6 +104,9 @@ export default function Home() {
           </Reveal>
         </div>
       </section>
+
+      {/* 実習の表示。読み上げ用は冒頭にもある */}
+      <p className="border-t-4 border-ink bg-ink py-3 text-center text-xs font-bold text-footer-text">本サイトは講義課題として制作したものです。</p>
     </>
   );
 }
