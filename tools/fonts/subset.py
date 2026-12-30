@@ -4,40 +4,54 @@
 CSS がそろうまで画面（読み込み画面も）が出ない。そこで、使っている字だけの1ファイルにして配る。
 
 使い方（fonttools と brotli が要る：pip install fonttools brotli）:
-  python3 tools/fonts/subset.py <元のフォント（.ttf）のフォルダ>
+  python3 tools/fonts/subset.py [元のフォント（.ttf）のフォルダ]
 
-元のフォントは Google Fonts 公式の GitHub（https://github.com/google/fonts/tree/main/ofl）から取る（OFL）。
-記事を足して新しい漢字が増えたら、もう一度これを動かして public/fonts/ を作り直す。
+フォルダを渡さなければ、元のフォントを Google Fonts 公式の GitHub（https://github.com/google/fonts/tree/main/ofl、OFL）から取ってくる。
+記事を足して新しい漢字が増えたら、もう一度これを動かして public/fonts/ を作り直す（足りない字は check.py で分かる）。
+絞った字の一覧は public/fonts/chars.txt に書き出し、check.py はそれと比べる。
 """
 import pathlib
+import re
 import sys
-
-from fontTools import subset
+import tempfile
+import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-SRC = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else None
 OUT = ROOT / "public" / "fonts"
+CHARS = OUT / "chars.txt"
 
+# 元のフォント：Google Fonts の GitHub のフォルダ名、出力するファイル名
 FONTS = {
-    "ZenKakuGothicNew-Medium.ttf": "zen-kaku-gothic-new-500.woff2",
-    "ZenKakuGothicNew-Bold.ttf": "zen-kaku-gothic-new-700.woff2",
-    "ZenKakuGothicNew-Black.ttf": "zen-kaku-gothic-new-900.woff2",
-    "DelaGothicOne-Regular.ttf": "dela-gothic-one.woff2",
-    "RocknRollOne-Regular.ttf": "rocknroll-one.woff2",
-    "YuseiMagic-Regular.ttf": "yusei-magic.woff2",
+    "ZenKakuGothicNew-Medium.ttf": ("zenkakugothicnew", "zen-kaku-gothic-new-500.woff2"),
+    "ZenKakuGothicNew-Bold.ttf": ("zenkakugothicnew", "zen-kaku-gothic-new-700.woff2"),
+    "ZenKakuGothicNew-Black.ttf": ("zenkakugothicnew", "zen-kaku-gothic-new-900.woff2"),
+    "DelaGothicOne-Regular.ttf": ("delagothicone", "dela-gothic-one.woff2"),
+    "RocknRollOne-Regular.ttf": ("rocknrollone", "rocknroll-one.woff2"),
+    "YuseiMagic-Regular.ttf": ("yuseimagic", "yusei-magic.woff2"),
 }
+FONT_URL = "https://raw.githubusercontent.com/google/fonts/main/ofl/{dir}/{file}"
 
 # サイトの文字を集める場所
 SCAN = ["app", "components", "lib", "content"]
 EXTS = {".ts", ".tsx", ".json", ".md", ".css"}
 
+# 画面に出ないコメント（行全体の // と /* */）は、字を集めるときに除く
+COMMENT = re.compile(r"/\*[\s\S]*?\*/|^[ \t]*//[^\n]*", re.M)
+
+
+def site_files() -> list[pathlib.Path]:
+    return [p for d in SCAN for p in sorted((ROOT / d).rglob("*")) if p.suffix in EXTS and p.is_file()]
+
+
+def visible_text(p: pathlib.Path) -> str:
+    text = p.read_text(encoding="utf-8")
+    return text if p.suffix in {".json", ".md"} else COMMENT.sub("", text)
+
 
 def site_chars() -> set[str]:
     chars: set[str] = set()
-    for d in SCAN:
-        for p in (ROOT / d).rglob("*"):
-            if p.suffix in EXTS and p.is_file():
-                chars |= set(p.read_text(encoding="utf-8"))
+    for p in site_files():
+        chars |= set(visible_text(p))
     return chars
 
 
@@ -49,23 +63,35 @@ def base_chars() -> set[str]:
     return {chr(c) for a, b in ranges for c in range(a, b + 1)}
 
 
+def download(dest: pathlib.Path) -> None:
+    for src, (folder, _) in FONTS.items():
+        url = FONT_URL.format(dir=folder, file=src)
+        print(f"取得: {url}")
+        urllib.request.urlretrieve(url, dest / src)
+
+
 def main() -> None:
-    if SRC is None:
-        sys.exit(__doc__)
+    from fontTools import subset
+
     text = "".join(sorted((site_chars() | base_chars()) - {"\n", "\r", "\t"}))
     OUT.mkdir(parents=True, exist_ok=True)
-    for src, dst in FONTS.items():
-        opts = subset.Options()
-        opts.flavor = "woff2"
-        opts.layout_features = ["*"]
-        opts.name_IDs = ["*"]
-        opts.notdef_outline = True
-        font = subset.load_font(str(SRC / src), opts)
-        s = subset.Subsetter(opts)
-        s.populate(text=text)
-        s.subset(font)
-        subset.save_font(font, str(OUT / dst), opts)
-        print(f"{dst}: {(OUT / dst).stat().st_size // 1024} KB")
+    with tempfile.TemporaryDirectory() as tmp:
+        src_dir = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else pathlib.Path(tmp)
+        if len(sys.argv) <= 1:
+            download(src_dir)
+        for src, (_, dst) in FONTS.items():
+            opts = subset.Options()
+            opts.flavor = "woff2"
+            opts.layout_features = ["*"]
+            opts.name_IDs = ["*"]
+            opts.notdef_outline = True
+            font = subset.load_font(str(src_dir / src), opts)
+            s = subset.Subsetter(opts)
+            s.populate(text=text)
+            s.subset(font)
+            subset.save_font(font, str(OUT / dst), opts)
+            print(f"{dst}: {(OUT / dst).stat().st_size // 1024} KB")
+    CHARS.write_text(text + "\n", encoding="utf-8")
     print(f"文字数: {len(text)}")
 
 

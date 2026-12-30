@@ -8,10 +8,16 @@
 
 ```
 pip install fonttools brotli
-python3 tools/fonts/subset.py <元のフォント（.ttf）のフォルダ>
+python3 tools/fonts/subset.py
 ```
 
-元のフォント（どれも SIL Open Font License 1.1）は Google Fonts 公式の GitHub から取る。
+元のフォント（どれも SIL Open Font License 1.1）は Google Fonts 公式の GitHub から自動で取ってくる。
+手元にあるなら、そのフォルダを `python3 tools/fonts/subset.py <フォルダ>` のように渡す。
+
+- 画面に出ないコメント（行全体の `//` と `/* */`）の字は集めない
+- 絞った字の一覧を `public/fonts/chars.txt` に書き出す
+- `check.py` は、サイトの字が `chars.txt` にあるかを確かめる（`./scripts/task.sh check` と CI から動く）。足りなければ、字と場所を出して失敗する
+- 元のフォントにもともとない字（Zen Kaku Gothic New のギリシャ文字や「✕」、絵文字など）は、作り直しても別の字体で出る
 
 | ファイル | 元のフォント |
 |---|---|
