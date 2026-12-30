@@ -40,7 +40,7 @@ export function ArticleBody({ blocks }: { blocks: Block[] }) {
             );
           case "formula":
             return (
-              <p key={i} className="self-start bg-ink px-3.5 py-1.5 text-[15px] font-black whitespace-pre-line text-yellow">
+              <p key={i} className="text-center text-base font-black whitespace-pre-line md:text-lg">
                 {b.text}
               </p>
             );
@@ -52,13 +52,27 @@ export function ArticleBody({ blocks }: { blocks: Block[] }) {
             );
           case "value":
             return (
-              <div key={i} className="border-[3px] border-ink bg-note px-4 py-3 shadow-hard-sm">
-                <p className="text-xs font-bold text-muted">{b.label}</p>
-                <p className="text-[22px] font-black">{b.value}</p>
+              <div key={i} className="my-2 text-center text-red">
+                <p className="text-base font-black md:text-lg">{b.label}</p>
+                <p className="text-[36px] leading-tight font-black md:text-[48px]">{b.value}</p>
               </div>
             );
+          case "rating": {
+            // 「初心者」「中級者」の星は出さない。年間バリューと回収率だけを、大きく中央に
+            const rows = b.rows.filter((r) => !/^(初心者|中級者)/.test(r.label));
+            if (!rows.length) return null;
+            return (
+              <dl key={i} className="my-2 flex flex-wrap justify-center gap-x-10 gap-y-3 text-center">
+                {rows.map((r) => (
+                  <div key={r.label}>
+                    <dt className="text-sm font-bold md:text-base">{r.label}</dt>
+                    <dd className="text-[26px] leading-tight font-black md:text-[32px]">{r.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            );
+          }
           case "points":
-          case "rating":
             return (
               <dl key={i} className="grid grid-cols-[130px_1fr] gap-x-2 gap-y-1.5 border-[3px] border-ink bg-note px-4 py-3.5 shadow-hard-sm">
                 {b.rows.map((r) => (
