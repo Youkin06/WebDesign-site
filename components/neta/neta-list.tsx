@@ -45,7 +45,7 @@ export function NetaList({ q = "", initial = null }: { q?: string; initial?: str
     <div className="mx-auto max-w-[1152px] px-4 pb-16">
       {/* カテゴリの目次：ステッカー風のボタン。スマホでは目次だけ横に流す */}
       <nav ref={navRef} aria-label="カテゴリで絞り込む" className="relative -mx-4 overflow-x-auto [scrollbar-width:none] md:mx-0 md:overflow-visible [&::-webkit-scrollbar]:hidden">
-        <ul className="flex w-max gap-3 px-4 pt-2 pb-4 md:w-auto md:flex-wrap md:justify-center md:px-0">
+        <ul className="flex w-max gap-3 px-4 pt-2 pb-4 md:mx-auto md:w-auto md:max-w-[680px] md:flex-wrap md:justify-center md:gap-2 md:px-0">
           {(["all", ...keys] as const).map((k, i) => {
             const active = cat === k;
             const color = k === "all" ? "var(--color-red)" : categories[k].color;
@@ -63,9 +63,9 @@ export function NetaList({ q = "", initial = null }: { q?: string; initial?: str
                   }`}
                 >
                   <span
-                    className={`flex items-center gap-2 py-1 pr-3 pl-4 whitespace-nowrap ${active ? "text-white [-webkit-text-stroke:3px_var(--color-ink)] text-[15px] tracking-wide [paint-order:stroke_fill]" : ""}`}
+                    className={`flex items-center gap-2 py-1 pr-3 pl-4 whitespace-nowrap lg:pr-2 lg:pl-3 ${active ? "text-white [-webkit-text-stroke:3px_var(--color-ink)] [paint-order:stroke_fill]" : ""}`}
                   >
-                    {!active && <span aria-hidden className="size-3 shrink-0 rounded-full border-2 border-ink" style={{ background: color }} />}
+                    <span aria-hidden className={`size-3 shrink-0 rounded-full border-2 border-ink ${active ? "bg-white" : ""}`} style={active ? undefined : { background: color }} />
                     {k === "all" ? "すべて" : categories[k].short}
                   </span>
                   <span
