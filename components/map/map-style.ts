@@ -19,7 +19,7 @@ export const styleHasNight = (s: MapStyle) => s !== "simple";
 // 読み込み中に見える、地図の枠の背景
 const BG: Record<MapStyle, [string, string]> = {
   illust: ["linear-gradient(180deg,#7fc2e6 0%,#fff1d2 100%)", "linear-gradient(180deg,#1c2a57 0%,#4c4f86 100%)"],
-  pop: ["linear-gradient(180deg,#2e9be0 0%,#bfe8ff 100%)", "linear-gradient(180deg,#101a44 0%,#2b3f86 100%)"],
+  pop: ["linear-gradient(180deg,#2e9be0 0%,#8fd0f5 100%)", "linear-gradient(180deg,#101a44 0%,#2b3f86 100%)"],
   simple: ["linear-gradient(180deg,#fdfdfe 0%,#e7eaee 100%)", "linear-gradient(180deg,#fdfdfe 0%,#e7eaee 100%)"],
   real: ["linear-gradient(180deg,#bfe3ff 0%,#e9f6ff 55%,#fff8e6 100%)", "linear-gradient(180deg,#0b1530 0%,#1e3a6b 70%,#3b4f86 100%)"],
 };

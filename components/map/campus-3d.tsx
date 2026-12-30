@@ -118,6 +118,9 @@ export function Campus3D({ selected, onSelect, fallbackSvg, control }: Props) {
     saveMapStyle(s);
   };
   const nightOn = night && styleHasNight(style);
+  const styleIndex = MAP_STYLES.findIndex((s) => s.key === style);
+  const styleLabel = MAP_STYLES[styleIndex]?.label ?? "";
+  const nextStyle = MAP_STYLES[(styleIndex + 1) % MAP_STYLES.length].key;
 
   // 番号一覧から、その建物へ寄れるようにする
   useImperativeHandle(control, () => ({
@@ -188,9 +191,17 @@ export function Campus3D({ selected, onSelect, fallbackSvg, control }: Props) {
         </div>
       )}
 
-      {/* 右上の操作：見た目の切り替え（スマホでは 2 段にする）、夜、全体を見る */}
-      <div className="absolute right-2 top-2 z-[1000] flex flex-col items-end gap-2 lg:flex-row">
-        <div role="group" aria-label="地図の見た目" className="flex gap-1">
+      {/* 上の操作。スマホでは見た目を 1 つのボタン（押すと次の見た目）にまとめ、1 段に収めて地図をふさがない */}
+      <div className="pointer-events-none absolute inset-x-2 top-2 z-[1000] flex items-start justify-between gap-1.5 sm:justify-end sm:gap-2">
+        <button
+          type="button"
+          onClick={() => chooseStyle(nextStyle)}
+          aria-label={`地図の見た目を切り替える（今は${styleLabel}。押すと${MAP_STYLES.find((s) => s.key === nextStyle)?.label}）`}
+          className="press pointer-events-auto min-h-11 border-2 border-ink bg-white px-2 text-[13px] font-black whitespace-nowrap shadow-[0_3px_0_0_#1a1a1a] sm:hidden"
+        >
+          ◐ {styleLabel}
+        </button>
+        <div role="group" aria-label="地図の見た目" className="pointer-events-auto hidden gap-1 sm:flex">
           {MAP_STYLES.map((s) => {
             const on = s.key === style;
             return (
@@ -206,24 +217,24 @@ export function Campus3D({ selected, onSelect, fallbackSvg, control }: Props) {
             );
           })}
         </div>
-        <div className="flex gap-2">
-        {styleHasNight(style) && (
+        <div className="pointer-events-auto flex gap-1.5 sm:gap-2">
+          {styleHasNight(style) && (
+            <button
+              type="button"
+              onClick={() => setNight((v) => !v)}
+              aria-pressed={night}
+              className="press min-h-11 border-2 border-ink bg-white px-2 text-[13px] font-black whitespace-nowrap shadow-[0_3px_0_0_#1a1a1a] sm:px-3"
+            >
+              {night ? (style === "real" ? "☀ 夕方にする" : "☀ 昼にする") : "☾ 夜にする"}
+            </button>
+          )}
           <button
             type="button"
-            onClick={() => setNight((v) => !v)}
-            aria-pressed={night}
-            className="press min-h-11 border-2 border-ink bg-white px-3 text-[13px] font-black shadow-[0_3px_0_0_#1a1a1a]"
+            onClick={() => sceneRef.current?.reset()}
+            className="press min-h-11 border-2 border-ink bg-yellow px-2 text-[13px] font-black whitespace-nowrap shadow-[0_3px_0_0_#1a1a1a] sm:px-3"
           >
-            {night ? (style === "real" ? "☀ 夕方にする" : "☀ 昼にする") : "☾ 夜にする"}
+            全体を見る
           </button>
-        )}
-        <button
-          type="button"
-          onClick={() => sceneRef.current?.reset()}
-          className="press min-h-11 border-2 border-ink bg-yellow px-3 text-[13px] font-black shadow-[0_3px_0_0_#1a1a1a]"
-        >
-          全体を見る
-        </button>
         </div>
       </div>
 

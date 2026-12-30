@@ -21,6 +21,8 @@ export type ToonTreeLook = {
   width: number;
   trunk: string;
   leaf: (hsl: { h: number; s: number; l: number }, conifer: boolean, rnd: number) => [number, number, number];
+  keep?: number; // 残す木の割合（0〜1、省くと全部）
+  size?: number; // 木の大きさの倍率（省くと 1）
 };
 
 // ---- 木 ----
@@ -239,8 +241,22 @@ export function createTrees(rows: TreeRow[], env: Env) {
     t.width.value = look.width;
     const c = new THREE.Color();
     const hsl = { h: 0, s: 0, l: 0 };
+    const keep = look.keep ?? 1;
+    const size = look.size ?? 1;
     for (const s of t.sets) {
       const arr = s.canopy.instanceColor!.array as Float32Array;
+      // 木の数と大きさ：毎回もとの行列から作り直すので、スタイルを戻すと元どおりになる
+      const cm = s.canopy.instanceMatrix.array as Float32Array;
+      const tm = s.trunk.instanceMatrix.array as Float32Array;
+      cm.set(s.v.mProxy);
+      tm.set(s.v.mTrunk);
+      if (keep < 1 || size !== 1) {
+        s.v.rows.forEach(([x, y], i) => {
+          const k = hash(x * 5.1 + y * 0.7) < keep ? size : 0;
+          for (const m of [cm, tm]) for (const j of [0, 1, 2, 4, 5, 6, 8, 9, 10]) m[i * 16 + j] *= k;
+        });
+      }
+      s.canopy.instanceMatrix.needsUpdate = s.trunk.instanceMatrix.needsUpdate = true;
       s.v.rows.forEach(([x, y], i) => {
         c.fromArray(s.v.colors, i * 3).getHSL(hsl);
         c.setHSL(...look.leaf(hsl, s.v.conifer, hash(x * 1.7 + y * 3.3)));

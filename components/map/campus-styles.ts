@@ -52,6 +52,8 @@ export type ToonLook = {
     trunk: string;
     // 木の色：写真から取った色（HSL）を、そのスタイルの色に寄せる
     leaf: (hsl: { h: number; s: number; l: number }, conifer: boolean, rnd: number) => [number, number, number];
+    keep?: number;
+    size?: number;
   };
   cars: boolean;
   lamps: boolean;
@@ -168,7 +170,7 @@ export const LOOKS: Record<Exclude<MapStyle, "real">, ToonLook> = {
     paper: 0,
     outside: "#7fd05e",
     wall: "#ffffff",
-    roofs: ["#d8261c", "#ffd52e", "#18a38c", "#ffffff"],
+    roofs: ["#d8261c", "#ffd52e", "#d8261c", "#18a38c"],
     win: "#1a1a1a",
     winK: 0.9,
     winLit: "#ffd52e",
@@ -193,7 +195,7 @@ export const LOOKS: Record<Exclude<MapStyle, "real">, ToonLook> = {
     lamps: true,
     sky: 2,
     skyTop: ["#2e9be0", "#101a44"],
-    skyHor: ["#bfe8ff", "#2b3f86"],
+    skyHor: ["#8fd0f5", "#2b3f86"],
     cloud: ["#ffffff", "#3c4f96"],
     cloudShade: ["#d9eefc", "#2c3a76"],
     skyLine: "#1a1a1a",
@@ -207,8 +209,9 @@ export const LOOKS: Record<Exclude<MapStyle, "real">, ToonLook> = {
     hemiSky: ["#c4ceff", "#3b4486"],
     hemiGround: ["#ffe9b0", "#23203a"],
     hemiI: [1.5, 0.85],
-    fog: ["#d8f0ff", "#1d275a"],
-    fogDensity: 0.0002,
+    // 奥まで色を飛ばさないよう、霧は薄く、空と同じ青に寄せる
+    fog: ["#6dbcec", "#1d275a"],
+    fogDensity: 0.00006,
     lampLevel: [0.1, 0.8],
   },
   // 白い模型のようなシンプル：白〜淡いグレー、なめらかな陰影、細いグレーの線
@@ -216,16 +219,17 @@ export const LOOKS: Record<Exclude<MapStyle, "real">, ToonLook> = {
     ramp: Array.from({ length: 16 }, (_, i) => Math.max(0, (i / 15) * 2 - 1) ** 0.8),
     smooth: true,
     land: {
-      base: "#e9ecef",
-      campus: "#f1f3f5",
-      field: "#e2e7e3",
-      pitch: "#dde3df",
-      pitchLine: "#ffffff",
-      wood: "#dfe4e0",
-      parking: "#eceef0",
+      // 地面を一段暗い灰色にして、白い道を浮かび上がらせる
+      base: "#d9dde2",
+      campus: "#dfe3e7",
+      field: "#d7dcd8",
+      pitch: "#d2d8d4",
+      pitchLine: "#f4f6f8",
+      wood: "#d6dbd7",
+      parking: "#e4e7ea",
       road: "#ffffff",
-      roadEdge: "#b9c0c8",
-      roadEdgeW: 0.5,
+      roadEdge: "#8a939d",
+      roadEdgeW: 1.0,
       roadLine: "#e3e6ea",
       path: "#fbfbfc",
       pathEdge: "#cfd4da",
@@ -234,7 +238,7 @@ export const LOOKS: Record<Exclude<MapStyle, "real">, ToonLook> = {
       areaEdgeW: 0.4,
     },
     paper: 0,
-    outside: "#eef0f2",
+    outside: "#e2e5e8",
     wall: "#fbfbfb",
     roofs: ["#f3f4f5", "#f3f4f5", "#eef0f2", "#f6f6f6"],
     win: "#c9d1d9",
@@ -250,7 +254,11 @@ export const LOOKS: Record<Exclude<MapStyle, "real">, ToonLook> = {
       outline: null,
       width: 0,
       trunk: "#c9ced3",
-      leaf: (_c, conifer, r) => [0.33, 0.1, (conifer ? 0.82 : 0.88) + r * 0.05],
+      // 木は地面とほぼ同じ明るさで、小さく・まばらにして、背景に引かせる
+      // 光が強く当たるぶん、色は地面より暗めにしておくと、描いたときに地面と同じくらいになる
+      leaf: (_c, conifer, r) => [0.36, 0.05, (conifer ? 0.68 : 0.71) + r * 0.03],
+      keep: 0.22,
+      size: 0.6,
     },
     cars: false,
     lamps: false,
@@ -270,7 +278,7 @@ export const LOOKS: Record<Exclude<MapStyle, "real">, ToonLook> = {
     hemiSky: ["#ffffff", "#ffffff"],
     hemiGround: ["#c9ced6", "#c9ced6"],
     hemiI: [2.1, 2.1],
-    fog: ["#f2f4f6", "#f2f4f6"],
+    fog: ["#eceff2", "#eceff2"],
     fogDensity: 0.0002,
     lampLevel: [0, 0],
   },
