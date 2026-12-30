@@ -311,11 +311,30 @@
     "text": "メディアセンターのファブスペースにあるのは、6色の糸を使えるBrotherのデジタル刺しゅうミシンが2台（PR680WとPR650e）。利用は無料で、刺しゅう糸まで無料。持っていくのは、布とやる気だけでいい。"
    },
    {
-    "type": "photo",
-    "src": "/images/photos/embroidery-machine.jpg",
-    "caption": "刺しゅう機が動いている様子。写真は工場の大型機で、メディセンの機種とは違う（写真：Srini297／CC BY-SA 4.0）",
-    "w": 873,
-    "h": 1000
+    "type": "gear",
+    "items": [
+     {
+      "src": "/images/photos/gear-pr680w.jpg",
+      "w": 620,
+      "h": 500,
+      "name": "Brother PR680W",
+      "kind": "刺しゅうミシン・1台",
+      "text": "十字のレーザーで、ぬう位置を布の上に示してくれる。使い方の動画も、本体の画面で見られる。",
+      "listPrice": "1,102,200円",
+      "credit": "ブラザー"
+     },
+     {
+      "src": "/images/photos/gear-pr650e.jpg",
+      "w": 620,
+      "h": 500,
+      "name": "Brother PR650e",
+      "kind": "刺しゅうミシン・1台",
+      "text": "ぬえる範囲は、縦20cm×横30cm。いまは販売が終わっている機種である。",
+      "listPrice": "825,000円",
+      "credit": "ブラザー",
+      "zoom": 1.1
+     }
+    ]
    },
    {
     "type": "h3",
@@ -355,7 +374,7 @@
    },
    {
     "type": "p",
-    "text": "PR680Wの日本での値段は見つけられなかった。アメリカのBest Buyでは12,999.99ドルで売られている。1ドル150円と仮定すると約195万円。1年分の学費を超える。それが、糸代まで無料で使えるのである。"
+    "text": "PR680Wの定価は1,102,200円。1台で、1年分の学費の約70%である。PR650eの825,000円と合わせると約193万円。1年分の学費を超える。それが、糸代まで無料で使えるのである。"
    },
    {
     "type": "h3",
@@ -413,7 +432,7 @@
    },
    {
     "type": "p",
-    "text": "・価格：Best Buy「Brother PR680W」 https://www.bestbuy.com/product/brother-pr680w-6-needle-embroidery-machine/J7CJ38Z6WL （2026年12月24日に検索で確認）"
+    "text": "・価格：ブラザー公式サイトの希望小売価格（税込）。PR680W https://www.brother.co.jp/product/pro-embroidery/pr680w/index.aspx 、PR650e https://www.brother.co.jp/product/pro-embroidery/pr650e/index.aspx （2026年12月30日確認）"
    },
    {
     "type": "p",
@@ -429,7 +448,7 @@
    },
    {
     "type": "p",
-    "text": "写真はWikimedia Commonsで公開されているもの。サイトに合わせて縮小した。\n・Srini297「Embroidery machine」CC BY-SA 4.0。切り抜いて使用\n・Windmemories「20240730 Embroidered patch of rank badge」CC BY-SA 4.0\nライセンス：CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/"
+    "text": "PR680WとPR650eの写真は、ブラザーの製品写真。\nワッペンの写真はWikimedia Commonsで公開されているもの。サイトに合わせて縮小した。\n・Windmemories「20240730 Embroidered patch of rank badge」CC BY-SA 4.0\nライセンス：CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/"
    }
   ]
  },
