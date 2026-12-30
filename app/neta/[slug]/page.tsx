@@ -41,18 +41,18 @@ export default async function NetaDetail({ params }: PageProps<"/neta/[slug]">) 
           <article className="min-w-0 flex-1 animate-fade-up border-[3px] border-ink bg-white">
             <Image src={thumb(n.slug)} alt={n.title} width={760} height={428} priority className="aspect-[760/428] w-full object-cover" />
             <div className="flex flex-col gap-4 px-4 pt-5 pb-8 md:px-7">
-              <div className="flex items-center justify-between">
-                <span className="px-2.5 py-[3px] text-xs font-black text-white" style={{ background: cat.color }}>{cat.label}</span>
-                <span className="text-[13px] font-black text-subtle">{noLabel(n.no)}</span>
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="px-2.5 py-[3px] text-xs font-black text-white" style={{ background: cat.color }}>{cat.label}</span>
+                  {n.tags.map((t) => (
+                    <span key={t.label} className="rounded-full border-[1.5px] bg-white px-2.5 py-0.5 text-xs font-black" style={{ borderColor: t.color, color: t.color }}>
+                      #{t.label}
+                    </span>
+                  ))}
+                </div>
+                <span className="shrink-0 text-[13px] font-black text-subtle">{noLabel(n.no)}</span>
               </div>
               <h1 className="font-rock text-2xl leading-snug md:text-[32px]">{n.title}</h1>
-              <div className="flex flex-wrap gap-2">
-                {n.tags.map((t) => (
-                  <span key={t.label} className="rounded-full border-[1.5px] bg-white px-2.5 py-0.5 text-xs font-black" style={{ borderColor: t.color, color: t.color }}>
-                    #{t.label}
-                  </span>
-                ))}
-              </div>
               <ArticleBody blocks={n.body} />
               <ShareButtons slug={n.slug} title={n.title} />
               <Link href={netaHref(next.slug)} className="group flex items-center gap-4 border-[3px] border-ink bg-paper p-3 transition-transform hover:-translate-y-1">
