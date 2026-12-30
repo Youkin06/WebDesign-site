@@ -58,7 +58,7 @@ export function NetaList({ q = "", initial = null }: { q?: string; initial?: str
                   aria-pressed={active}
                   onClick={() => setCat(k)}
                   style={active ? { background: color } : undefined}
-                  className={`press flex min-h-12 items-stretch overflow-hidden rounded-full border-[3px] border-ink font-rock text-[14px] font-bold ${
+                  className={`press flex min-h-12 items-stretch overflow-hidden rounded-full border-[3px] border-ink font-rock text-[15px] md:text-base ${
                     active ? `${tilt} shadow-hard-sm` : "bg-white shadow-[0_3px_0_0_var(--color-ink)] hover:shadow-hard-sm"
                   }`}
                 >
@@ -69,7 +69,7 @@ export function NetaList({ q = "", initial = null }: { q?: string; initial?: str
                     {k === "all" ? "すべて" : categories[k].short}
                   </span>
                   <span
-                    className={`flex min-w-10 items-center justify-center border-l-[3px] border-ink px-2 font-dela text-[15px] ${active ? "bg-white" : ""}`}
+                    className={`flex min-w-10 items-center justify-center border-l-[3px] border-ink px-2 font-dela text-base md:text-[17px] ${active ? "bg-white" : ""}`}
                     style={active ? undefined : { background: `color-mix(in srgb, ${color} 22%, white)` }}
                   >
                     {count}
