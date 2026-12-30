@@ -1,6 +1,7 @@
 import { Tree } from "@dgreenheck/ez-tree";
 import * as THREE from "three";
-import { addFogUniforms } from "@/components/map/campus-fx";
+import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { addFogUniforms, withFog } from "@/components/map/campus-fx";
 
 // public/models/sfc-trees.json の形（tools/plateau/build-vegetation.py が作る）
 // [x（東, m）, y（北, m）, 樹冠の半径（m）, 種類（0=広葉樹、1=針葉樹）, 写真の色]
@@ -11,6 +12,15 @@ type Env = {
   heightAt: (x: number, y: number) => number;
   time: { value: number };
   small: boolean;
+};
+
+// トゥーン調のスタイルで使う木の見た目
+export type ToonTreeLook = {
+  ramp: THREE.Texture;
+  outline: string | null;
+  width: number;
+  trunk: string;
+  leaf: (hsl: { h: number; s: number; l: number }, conifer: boolean, rnd: number) => [number, number, number];
 };
 
 // ---- 木 ----
@@ -31,7 +41,9 @@ export function createTrees(rows: TreeRow[], env: Env) {
     proxy: THREE.InstancedMesh;
     mDetail: Float32Array;
     mProxy: Float32Array;
+    mTrunk: Float32Array;
     colors: Float32Array;
+    conifer: boolean;
   };
   const variants: Variant[] = [];
   const disposables: { dispose: () => void }[] = [];
@@ -135,6 +147,7 @@ export function createTrees(rows: TreeRow[], env: Env) {
       // 1 本ずつの行列と色を先に作っておく
       const mDetail = new Float32Array(mine.length * 16);
       const mProxy = new Float32Array(mine.length * 16);
+      const mTrunk = new Float32Array(mine.length * 16);
       const colors = new Float32Array(mine.length * 3);
       const m = new THREE.Matrix4();
       const q = new THREE.Quaternion();
@@ -151,6 +164,9 @@ export function createTrees(rows: TreeRow[], env: Env) {
         if (kind.conifer) m.compose(new THREE.Vector3(x, g + h * 0.18, -y), q, new THREE.Vector3(r * 0.85, h * 0.82, r * 0.85));
         else m.compose(new THREE.Vector3(x, g + h * 0.62, -y), q, new THREE.Vector3(r, h * 0.36, r));
         m.toArray(mProxy, i * 16);
+        // トゥーンの木の幹：根元から葉の中まで
+        m.compose(new THREE.Vector3(x, g, -y), q, new THREE.Vector3(r * 0.12, h * (kind.conifer ? 0.3 : 0.55), r * 0.12));
+        m.toArray(mTrunk, i * 16);
         // 写真の色は影や地面が混ざって暗いので、明るさを上げて少し鮮やかにする
         c.set(hex);
         const hsl = { h: 0, s: 0, l: 0 };
@@ -160,13 +176,85 @@ export function createTrees(rows: TreeRow[], env: Env) {
         else c.setHSL(hsl.h > 0.6 ? 0.12 : hsl.h, Math.min(0.75, hsl.s * 1.05 + 0.04), Math.min(0.55, hsl.l * 1.45 + 0.05));
         c.toArray(colors, i * 3);
       });
-      variants.push({ rows: mine, detail, simple, proxy, mDetail, mProxy, colors });
+      variants.push({ rows: mine, detail, simple, proxy, mDetail, mProxy, mTrunk, colors, conifer: kind.conifer });
       for (const t of [hi, lo]) t.remove(...t.children);
     });
   });
 
+  // ---- トゥーン調の木：もこもこの球（針葉樹は2段の円すい）と幹。輪郭は裏返した少し大きい形で描く ----
+  type ToonSet = { canopy: THREE.InstancedMesh; outline: THREE.InstancedMesh; trunk: THREE.InstancedMesh; v: Variant };
+  let toon: { sets: ToonSet[]; canopyMat: THREE.MeshToonMaterial; trunkMat: THREE.MeshToonMaterial; lineMat: THREE.MeshBasicMaterial; width: { value: number } } | null = null;
+  let toonOn = false;
+  const buildToon = (ramp: THREE.Texture) => {
+    const width = { value: 0.06 };
+    const canopyMat = withFog(new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: ramp }));
+    const trunkMat = withFog(new THREE.MeshToonMaterial({ color: 0x9b6f4e, gradientMap: ramp }));
+    const lineMat = new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.BackSide });
+    lineMat.onBeforeCompile = (s) => {
+      addFogUniforms(s);
+      s.uniforms.uW = width;
+      s.vertexShader = s.vertexShader
+        .replace("#include <common>", "#include <common>\nuniform float uW;")
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\ntransformed += normal * uW;");
+    };
+    const blob = toonBlob(small ? 1 : 2);
+    const cone = toonCone();
+    const trunkGeo = new THREE.CylinderGeometry(0.55, 0.8, 1, 6, 1, true);
+    trunkGeo.translate(0, 0.5, 0);
+    disposables.push(canopyMat, trunkMat, lineMat, blob, cone, trunkGeo);
+    const sets = variants.map((v) => {
+      const geo = v.conifer ? cone : blob;
+      const n = v.rows.length;
+      const canopy = new THREE.InstancedMesh(geo, canopyMat, n);
+      (canopy.instanceMatrix.array as Float32Array).set(v.mProxy);
+      canopy.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3);
+      const outline = new THREE.InstancedMesh(geo, lineMat, n);
+      outline.instanceMatrix = canopy.instanceMatrix;
+      const trunk = new THREE.InstancedMesh(trunkGeo, trunkMat, n);
+      (trunk.instanceMatrix.array as Float32Array).set(v.mTrunk);
+      canopy.castShadow = canopy.receiveShadow = trunk.castShadow = trunk.receiveShadow = true;
+      for (const im of [canopy, outline, trunk]) {
+        im.frustumCulled = false;
+        im.visible = false;
+        im.instanceMatrix.needsUpdate = true;
+        scene.add(im);
+      }
+      return { canopy, outline, trunk, v };
+    });
+    toon = { sets, canopyMat, trunkMat, lineMat, width };
+    return toon;
+  };
+  const setLook = (look: ToonTreeLook | null) => {
+    toonOn = !!look;
+    for (const v of variants) for (const im of [...v.detail, ...v.simple, v.proxy]) im.visible = !look;
+    if (!look) {
+      toon?.sets.forEach((t) => [t.canopy, t.outline, t.trunk].forEach((im) => (im.visible = false)));
+      last.set(Infinity, 0, 0);
+      return;
+    }
+    const t = toon ?? buildToon(look.ramp);
+    t.canopyMat.gradientMap = t.trunkMat.gradientMap = look.ramp;
+    t.trunkMat.color.set(look.trunk);
+    t.lineMat.color.set(look.outline ?? "#000");
+    t.width.value = look.width;
+    const c = new THREE.Color();
+    const hsl = { h: 0, s: 0, l: 0 };
+    for (const s of t.sets) {
+      const arr = s.canopy.instanceColor!.array as Float32Array;
+      s.v.rows.forEach(([x, y], i) => {
+        c.fromArray(s.v.colors, i * 3).getHSL(hsl);
+        c.setHSL(...look.leaf(hsl, s.v.conifer, hash(x * 1.7 + y * 3.3)));
+        c.toArray(arr, i * 3);
+      });
+      s.canopy.instanceColor!.needsUpdate = true;
+      s.canopy.visible = s.trunk.visible = true;
+      s.outline.visible = !!look.outline;
+    }
+  };
+
   const last = new THREE.Vector3(Infinity, 0, 0);
   const update = (cam: THREE.Vector3, force = false) => {
+    if (toonOn) return false;
     // 木の作り分けを変えたら true を返す（影を描き直すため）。少し動いたくらいでは変えない
     if (!force && cam.distanceToSquared(last) < 100) return false;
     last.copy(cam);
@@ -213,8 +301,10 @@ export function createTrees(rows: TreeRow[], env: Env) {
 
   return {
     update,
+    setLook,
     dispose() {
       disposables.forEach((d) => d.dispose());
+      toon?.sets.forEach((t) => [t.canopy, t.outline, t.trunk].forEach((im) => im.dispose()));
     },
   };
 }
@@ -335,6 +425,9 @@ export function createGrass(mask: HTMLImageElement, photo: (x: number, y: number
   scene.add(mesh);
   return {
     count: geo.instanceCount,
+    setVisible(on: boolean) {
+      mesh.visible = on;
+    },
     dispose() {
       geo.dispose();
       blade.dispose();
@@ -374,6 +467,34 @@ function lumpySphere() {
     p.setXYZ(i, v.x, v.y, v.z);
   }
   g.computeVertexNormals();
+  return g;
+}
+
+// トゥーンの木の葉：少しでこぼこした、なめらかな球（下は平ら）
+function toonBlob(detail: number) {
+  const g = mergeVertices(new THREE.IcosahedronGeometry(1, detail).deleteAttribute("uv").deleteAttribute("normal"));
+  const p = g.attributes.position;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i);
+    const k = 1 + 0.1 * Math.sin(v.x * 4.1 + v.y * 2.3) * Math.cos(v.z * 3.7 - v.y * 1.9);
+    v.multiplyScalar(k);
+    if (v.y < -0.45) v.y = -0.45 + (v.y + 0.45) * 0.3;
+    p.setXYZ(i, v.x, v.y, v.z);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+// トゥーンの針葉樹：2段に重ねた円すい（高さ 0〜1）
+function toonCone() {
+  const a = new THREE.ConeGeometry(1, 0.62, 8, 1);
+  a.translate(0, 0.31, 0);
+  const b = new THREE.ConeGeometry(0.72, 0.6, 8, 1);
+  b.translate(0, 0.7, 0);
+  const g = mergeGeometries([a.toNonIndexed(), b.toNonIndexed()]);
+  a.dispose();
+  b.dispose();
   return g;
 }
 

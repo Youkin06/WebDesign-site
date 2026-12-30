@@ -3,6 +3,7 @@
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { MapFlags } from "@/components/map/map-flags";
 import type { CampusData, CampusScene } from "@/components/map/campus-scene";
+import { DEFAULT_MAP_STYLE, MAP_STYLES, readMapStyle, saveMapStyle, styleBackground, styleHasNight, type MapStyle } from "@/components/map/map-style";
 import { countOf, places } from "@/lib/places";
 
 // 3D の地図で、ネタのある建物（place の key）と OSM の建物名の対応
@@ -30,6 +31,8 @@ export function Campus3D({ selected, onSelect, fallbackSvg, control }: Props) {
   const onSelectRef = useRef(onSelect);
   const [state, setState] = useState<"loading" | "ready" | "fallback">("loading");
   const [night, setNight] = useState(false);
+  const [style, setStyle] = useState<MapStyle>(DEFAULT_MAP_STYLE);
+  const styleRef = useRef<MapStyle>(DEFAULT_MAP_STYLE);
 
   useEffect(() => {
     onSelectRef.current = onSelect;
@@ -40,6 +43,10 @@ export function Campus3D({ selected, onSelect, fallbackSvg, control }: Props) {
     const el = box.current;
     if (!el) return;
     let disposed = false;
+    // 前に選んだ見た目を、地図を作る前に読んでおく
+    const saved = readMapStyle();
+    styleRef.current = saved;
+    setStyle(saved);
     (async () => {
       try {
         // WebGL2 が使えない端末では、今までの平面の地図を出す
@@ -56,6 +63,7 @@ export function Campus3D({ selected, onSelect, fallbackSvg, control }: Props) {
           pickable: Object.values(placeAnchors),
           onPick: (name) => toKey[name] && onSelectRef.current(toKey[name]),
           reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+          style: styleRef.current,
         });
         if (disposed) {
           scene.dispose();
@@ -100,6 +108,17 @@ export function Campus3D({ selected, onSelect, fallbackSvg, control }: Props) {
     sceneRef.current?.setNight(night);
   }, [night, state]);
 
+  // 見た目の切り替え（WebGL は作り直さず、材質・光・空を差し替える）
+  useEffect(() => {
+    styleRef.current = style;
+    sceneRef.current?.setStyle(style);
+  }, [style, state]);
+  const chooseStyle = (s: MapStyle) => {
+    setStyle(s);
+    saveMapStyle(s);
+  };
+  const nightOn = night && styleHasNight(style);
+
   // 番号一覧から、その建物へ寄れるようにする
   useImperativeHandle(control, () => ({
     focus(anchor) {
@@ -123,9 +142,8 @@ export function Campus3D({ selected, onSelect, fallbackSvg, control }: Props) {
   return (
     <figure>
     <div
-      className={`relative isolate h-[440px] overflow-hidden border-[3px] border-ink shadow-hard transition-[background] duration-1000 md:h-[540px] ${
-        night ? "bg-[linear-gradient(180deg,#0b1530_0%,#1e3a6b_70%,#3b4f86_100%)]" : "bg-[linear-gradient(180deg,#bfe3ff_0%,#e9f6ff_55%,#fff8e6_100%)]"
-      }`}
+      className="relative isolate h-[440px] overflow-hidden border-[3px] border-ink shadow-hard md:h-[540px]"
+      style={{ background: styleBackground(style, nightOn) }}
     >
       <div ref={box} className="absolute inset-0" aria-label="SFC の 3D マップ。ドラッグで回し、ホイールやピンチで拡大できます" role="img" />
 
@@ -170,15 +188,35 @@ export function Campus3D({ selected, onSelect, fallbackSvg, control }: Props) {
         </div>
       )}
 
-      <div className="absolute right-2 top-2 flex gap-2">
-        <button
-          type="button"
-          onClick={() => setNight((v) => !v)}
-          aria-pressed={night}
-          className="press min-h-11 border-2 border-ink bg-white px-3 text-[13px] font-black shadow-[0_3px_0_0_#1a1a1a]"
-        >
-          {night ? "☀ 夕方にする" : "☾ 夜にする"}
-        </button>
+      {/* 右上の操作：見た目の切り替え（スマホでは 2 段にする）、夜、全体を見る */}
+      <div className="absolute right-2 top-2 z-[1000] flex flex-col items-end gap-2 lg:flex-row">
+        <div role="group" aria-label="地図の見た目" className="flex gap-1">
+          {MAP_STYLES.map((s) => {
+            const on = s.key === style;
+            return (
+              <button
+                key={s.key}
+                type="button"
+                onClick={() => chooseStyle(s.key)}
+                aria-pressed={on}
+                className={`press min-h-11 border-2 border-ink px-2.5 text-[13px] font-black shadow-[0_3px_0_0_#1a1a1a] ${on ? "bg-ink text-white" : "bg-white"}`}
+              >
+                {s.label}
+              </button>
+            );
+          })}
+        </div>
+        <div className="flex gap-2">
+        {styleHasNight(style) && (
+          <button
+            type="button"
+            onClick={() => setNight((v) => !v)}
+            aria-pressed={night}
+            className="press min-h-11 border-2 border-ink bg-white px-3 text-[13px] font-black shadow-[0_3px_0_0_#1a1a1a]"
+          >
+            {night ? (style === "real" ? "☀ 夕方にする" : "☀ 昼にする") : "☾ 夜にする"}
+          </button>
+        )}
         <button
           type="button"
           onClick={() => sceneRef.current?.reset()}
@@ -186,6 +224,7 @@ export function Campus3D({ selected, onSelect, fallbackSvg, control }: Props) {
         >
           全体を見る
         </button>
+        </div>
       </div>
 
       <p className="pointer-events-none absolute bottom-2 left-2 hidden border-2 border-ink bg-white/90 px-2 py-0.5 text-[11px] font-bold">
