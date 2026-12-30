@@ -14,6 +14,8 @@ export const fogUniforms = {
   fogCenter: { value: new THREE.Vector2(-40, 40) },
   fogRing: { value: new THREE.Vector2(330, 620) },
   fogTime: { value: 0 },
+  // 霧の輪のムラを、白い雲のように明るく塗る割合（イラストの昼だけ使う）
+  fogCloud: { value: 0 },
 };
 
 export function installFog() {
@@ -27,6 +29,7 @@ export function installFog() {
   uniform vec3 fogSunDir;
   uniform vec3 fogSunColor;
   uniform float fogHeight;
+  uniform float fogCloud;
   uniform vec2 fogCenter;
   uniform vec2 fogRing;
   uniform float fogTime;
@@ -63,7 +66,8 @@ export function installFog() {
     float rd = length(vFogWorld.xz - fogCenter);
     float ring = smoothstep(fogRing.x, fogRing.y, rd + (mist - 0.5) * 160.0);
     fogFactor = max(fogFactor, ring);
-    fcol *= 0.88 + mist * 0.3;
+    fcol *= mix(0.88 + mist * 0.3, 1.0, fogCloud);
+    fcol = mix(fcol, vec3(1.0, 0.995, 0.97), smoothstep(0.5, 0.7, mist) * fogCloud);
   }
   gl_FragColor.rgb = mix(gl_FragColor.rgb, fcol, clamp(fogFactor, 0.0, 1.0));
 #endif`;
@@ -328,6 +332,9 @@ export function createLampMeshes(scene: THREE.Scene, lamps: THREE.Vector3[]) {
   poles.castShadow = true;
   scene.add(poles, heads);
   return {
+    setVisible(on: boolean) {
+      poles.visible = heads.visible = on;
+    },
     setLevel(v: number) {
       headMat.color.setRGB(1, 0.7, 0.4).multiplyScalar(1.5 + v * 4);
     },
@@ -359,8 +366,8 @@ export function createTraffic(scene: THREE.Scene, data: CampusData, heightAt: (x
   const tailMat = withFog(new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.05, 0.03).multiplyScalar(6) }));
   const lamp = new THREE.BoxGeometry(1, 1, 1);
   const n = routes.length ? count : 0;
-  const bodies = new THREE.InstancedMesh(body, bodyMat, n);
-  const cabins = new THREE.InstancedMesh(body, glassMat, n);
+  const bodies = new THREE.InstancedMesh<THREE.BufferGeometry, THREE.Material>(body, bodyMat, n);
+  const cabins = new THREE.InstancedMesh<THREE.BufferGeometry, THREE.Material>(body, glassMat, n);
   const heads = new THREE.InstancedMesh(lamp, headMat, n * 2);
   const tails = new THREE.InstancedMesh(lamp, tailMat, n * 2);
   // 影は毎フレーム描き直さないので、動く車には影を付けない
@@ -394,7 +401,24 @@ export function createTraffic(scene: THREE.Scene, data: CampusData, heightAt: (x
     m.compose(pos.set(x, y, z), q, sc.set(l, h, w));
     im.setMatrixAt(i, m);
   };
+  // トゥーン調のスタイルでは、車の材質を平らな色の材質に差し替える
+  let toon: { body: THREE.MeshToonMaterial; glass: THREE.MeshToonMaterial } | null = null;
   return {
+    setLook(look: { ramp: THREE.Texture } | null, visible = true) {
+      for (const im of [bodies, cabins, heads, tails]) im.visible = visible;
+      if (look) {
+        toon ??= {
+          body: withFog(new THREE.MeshToonMaterial({ color: 0xffffff })),
+          glass: withFog(new THREE.MeshToonMaterial({ color: 0x2a3440 })),
+        };
+        toon.body.gradientMap = toon.glass.gradientMap = look.ramp;
+        bodies.material = toon.body;
+        cabins.material = toon.glass;
+      } else {
+        bodies.material = bodyMat;
+        cabins.material = glassMat;
+      }
+    },
     // 車の位置を進める
     update(dt: number) {
       cars.forEach((c, i) => {
@@ -437,6 +461,8 @@ export function createTraffic(scene: THREE.Scene, data: CampusData, heightAt: (x
     },
     dispose() {
       for (const x of [body, bodyMat, glassMat, headMat, tailMat, lamp]) x.dispose();
+      toon?.body.dispose();
+      toon?.glass.dispose();
     },
   };
 }

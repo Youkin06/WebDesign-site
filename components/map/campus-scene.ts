@@ -1,5 +1,8 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
+import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
+import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
@@ -13,10 +16,28 @@ import {
   createTraffic,
   fogUniforms,
   installFog,
+  withFog,
   paintRoadMask,
   placeLamps,
   roadGround,
 } from "@/components/map/campus-fx";
+import {
+  applyLookUniforms,
+  applySkyLook,
+  createToonSky,
+  createToonUniforms,
+  LOOKS,
+  makeRamp,
+  paintLand,
+  styleHasNight,
+  toonBuildingMaterial,
+  toonGradeShader,
+  toonGroundMaterial,
+  toonPlain,
+  toonWaterMaterial,
+  type MapStyle,
+  type ToonLook,
+} from "@/components/map/campus-styles";
 import { createGrass, createTrees, type TreeRow } from "@/components/map/campus-vegetation";
 
 // public/models/sfc-campus.json の形（tools/plateau/build-sfc-model.py が作る）
@@ -39,6 +60,8 @@ type Options = {
   pickable: string[];
   onPick: (osmName: string) => void;
   reducedMotion: boolean;
+  // 最初の見た目
+  style?: MapStyle;
 };
 
 const WIDE = 1800; // 周りの航空写真（sfc-ground-wide.jpg）の範囲。中心から東西南北に何 m か
@@ -273,6 +296,7 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
   });
   waterNormals.repeat.set(1 / 18, 1 / 18);
   waterMat.onBeforeCompile = (s) => addFogUniforms(s);
+  const waterMeshes: THREE.Mesh[] = [];
   data.areas.water.forEach((p, wi) => {
     const shape = new THREE.Shape();
     for (let i = 0; i < p.length; i += 2) {
@@ -284,6 +308,7 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
     water.position.y = pondLevel[wi];
     water.receiveShadow = true;
     scene.add(water);
+    waterMeshes.push(water);
   });
 
   // ---- 建物 ----
@@ -396,6 +421,15 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
   const buildingMeshes: THREE.Mesh[] = [];
   const pickMeshes = new Map<string, THREE.Mesh>();
   const grow: { obj: THREE.Object3D; delay: number }[] = [];
+  // トゥーン調のスタイルで描く建物の輪郭線（world の座標で集める）
+  const edgePos: number[] = [];
+  const addEdges = (g: THREE.BufferGeometry, ox: number, oy: number, oz: number) => {
+    const e = new THREE.EdgesGeometry(g, 28);
+    const a = e.attributes.position.array;
+    for (let i = 0; i < a.length; i += 3) edgePos.push(a[i] + ox, a[i + 1] + oy, a[i + 2] + oz);
+    e.dispose();
+  };
+  const decoMeshes: THREE.Mesh[] = [];
 
   for (const b of data.buildings) {
     const shape = new THREE.Shape();
@@ -424,6 +458,9 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
     const geo = new THREE.ExtrudeGeometry(shape, { depth: hi - lo + b.h + sink, bevelEnabled: false });
     geo.rotateX(-Math.PI / 2);
     const [cx, cy] = centroid(ring);
+    // トゥーン調のときの屋根の色を、建物ごとに 4 色から選ぶ
+    const tone = fract(Math.sin(cx * 12.9898 + cy * 78.233) * 43758.5453);
+    geo.setAttribute("aTone", new THREE.Float32BufferAttribute(new Float32Array(geo.attributes.position.count).fill(tone), 1));
     const base = lo - sink;
     if (!inCampus(cx, cy) && !b.osm) {
       geo.translate(0, base, 0);
@@ -441,7 +478,10 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
     mesh.position.set(cx, base, -cy);
     // 建物の飾り：各階のひさし、屋上のふち、屋上の設備（本物とは違うが、凹凸を出すため）
     const roofTop = hi - lo + b.h + sink;
-    const parts = [...facadeLedges(ring, cx, cy, base, hi + 1.2, base + roofTop), rooftopGear(ring, cx, cy, roofTop)].filter(
+    addEdges(geo, cx, base, -cy);
+    const gear = rooftopGear(ring, cx, cy, roofTop);
+    if (gear) addEdges(gear, cx, base, -cy);
+    const parts = [...facadeLedges(ring, cx, cy, base, hi + 1.2, base + roofTop), gear].filter(
       (g): g is THREE.BufferGeometry => !!g,
     );
     const deco = parts.length ? mergeGeometries(parts) : null;
@@ -450,6 +490,7 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
       const g = new THREE.Mesh(deco, gearMat);
       g.castShadow = g.receiveShadow = true;
       mesh.add(g);
+      decoMeshes.push(g);
     }
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.userData = { names: b.osm ?? [], top: hi + b.h, picked };
@@ -459,13 +500,16 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
     // 読み込んだとき、外側の建物から内側へ順に立ち上がる
     grow.push({ obj: mesh, delay: Math.max(0, 620 - Math.hypot(cx + 40, cy + 40)) * 3.2 });
   }
+  let townMesh: THREE.Mesh | null = null;
   if (outsideGeos.length) {
     const merged = mergeGeometries(outsideGeos);
+    addEdges(merged, 0, 0, 0);
     const town = new THREE.Mesh(merged, outsideMat);
     town.castShadow = town.receiveShadow = true;
     scene.add(town);
     grow.push({ obj: town, delay: 0 });
     outsideGeos.forEach((x) => x.dispose());
+    townMesh = town;
   }
 
   // ---- 木と草（航空写真から読み取った場所に置く） ----
@@ -552,6 +596,114 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
       }`,
   });
   composer.addPass(grade);
+  const toonGrade = new ShaderPass(toonGradeShader());
+  composer.addPass(toonGrade);
+
+  // ---- トゥーン調のスタイル（イラスト・ポップ・シンプル）の材質 ----
+  // WebGL は作り直さず、材質・光・空・後処理だけを差し替える
+  const toonU = createToonUniforms();
+  const ramps = {
+    illust: makeRamp(LOOKS.illust.ramp, LOOKS.illust.smooth),
+    pop: makeRamp(LOOKS.pop.ramp, LOOKS.pop.smooth),
+    simple: makeRamp(LOOKS.simple.ramp, LOOKS.simple.smooth),
+  };
+  const landCv = document.createElement("canvas");
+  landCv.width = landCv.height = small ? 2048 : 4096;
+  const landTex = new THREE.CanvasTexture(landCv);
+  landTex.colorSpace = THREE.SRGBColorSpace;
+  landTex.anisotropy = maxAniso;
+  const tGround = toonGroundMaterial(toonU, landTex, ramps.illust);
+  // 周りの地面と斜面は陰影を付けない（斜面の三角形が筋に見えないように）。霧の中に溶かす
+  const tOuterBasic = withFog(new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  const tWater = toonWaterMaterial(toonU, new THREE.Color(), ramps.illust);
+  const tBuilding = toonBuildingMaterial(toonU, ramps.illust);
+  const tGear = toonPlain(0xffffff, ramps.illust, { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+  const toonMats: THREE.MeshToonMaterial[] = [tGround, tWater, tBuilding, tGear];
+  const pickToon: THREE.MeshToonMaterial[] = [];
+  const swaps: { mesh: THREE.Mesh; real: THREE.Material; toon: THREE.Material }[] = [
+    { mesh: terrain, real: groundMat, toon: tGround },
+    { mesh: outer, real: wideMat, toon: tOuterBasic },
+    { mesh: apronMesh, real: wideMat, toon: tOuterBasic },
+    ...waterMeshes.map((w) => ({ mesh: w, real: waterMat, toon: tWater })),
+    ...decoMeshes.map((g) => ({ mesh: g, real: gearMat, toon: tGear })),
+  ];
+  if (townMesh) swaps.push({ mesh: townMesh, real: outsideMat, toon: tBuilding });
+  for (const m of buildingMeshes) {
+    const real = m.material as THREE.MeshStandardMaterial;
+    let toon: THREE.Material = tBuilding;
+    if (m.userData.picked) {
+      const pt = toonBuildingMaterial(toonU, ramps.illust);
+      pt.emissiveIntensity = 0;
+      toonMats.push(pt);
+      pickToon.push(pt);
+      toon = pt;
+      m.userData.hl = [real, pt];
+    }
+    swaps.push({ mesh: m, real, toon });
+  }
+  const edgeGeo = new LineSegmentsGeometry();
+  edgeGeo.setPositions(new Float32Array(edgePos));
+  const edgeMat = new LineMaterial({ color: 0x000000, linewidth: 1.6, transparent: true, opacity: 1 });
+  edgeMat.fog = true;
+  Object.assign(edgeMat.uniforms, fogUniforms);
+  edgeMat.resolution.set(container.clientWidth, container.clientHeight);
+  const edges = new LineSegments2(edgeGeo, edgeMat);
+  edges.frustumCulled = false;
+  edges.visible = false;
+  scene.add(edges);
+  const toonSky = createToonSky();
+  const tmpC = new THREE.Color();
+  let style: MapStyle = "real";
+  let look: ToonLook | null = null;
+  let shadowDirty = true;
+  const applyStyle = (next: MapStyle) => {
+    style = next;
+    look = next === "real" ? null : LOOKS[next];
+    for (const w of swaps) w.mesh.material = look ? w.toon : w.real;
+    grass.setVisible(!look);
+    if (look && next !== "real") {
+      const ramp = ramps[next];
+      for (const m of toonMats) m.gradientMap = ramp;
+      applyLookUniforms(toonU, look);
+      paintLand(landCv, data, look.land);
+      landTex.needsUpdate = true;
+      tOuterBasic.color.set(look.outside);
+      tWater.color.set(look.water);
+      tGear.color.set(look.gear);
+      for (const m of pickToon) m.emissive.set(look.pickGlow);
+      trees.setLook({ ramp, ...look.tree });
+      traffic.setLook({ ramp }, look.cars);
+      lamps.setVisible(look.lamps);
+      sky.material = toonSky;
+      edges.visible = !!look.edge;
+      if (look.edge) {
+        edgeMat.color.set(look.edge.color);
+        edgeMat.linewidth = look.edge.width;
+      }
+      renderer.toneMapping = THREE.NoToneMapping;
+      scene.environment = null;
+      grade.enabled = false;
+      toonGrade.enabled = true;
+      toonGrade.uniforms.uStyle.value = look.grade;
+      bloom.threshold = 1.1;
+      fog.density = look.fogDensity;
+    } else {
+      trees.setLook(null);
+      traffic.setLook(null, true);
+      lamps.setVisible(true);
+      sky.material = skyMat;
+      edges.visible = false;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      grade.enabled = true;
+      toonGrade.enabled = false;
+      bloom.threshold = 0.9;
+      bloom.enabled = true;
+      fog.density = 0.00045;
+      hemi.color.setHex(0x8f86c4);
+      hemi.groundColor.setHex(0x4a3528);
+    }
+    shadowDirty = true;
+  };
 
   // ---- 動き ----
   let selected: THREE.Mesh | null = null;
@@ -563,6 +715,8 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
   const clock = new THREE.Clock();
 
   const intro = !reducedMotion;
+  // 建物が立ち上がり終わる時刻（輪郭線はそのあとで浮かび上がらせる）
+  const introEnd = intro ? 300 + Math.max(0, ...grow.map((g) => g.delay)) + 700 : 0;
   if (intro) {
     camera.position.set(520, 820, 1050);
     flyTo(home.pos, home.target, 2600);
@@ -648,35 +802,65 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
     }
 
     // 昼と夜
-    night.value += (nightTarget - night.value) * Math.min(1, dt * 2.5);
+    const goalNight = styleHasNight(style) ? nightTarget : 0;
+    night.value += (goalNight - night.value) * Math.min(1, dt * 2.5);
     const nv = night.value;
-    sunDir.lerpVectors(SUN_DAY, SUN_NIGHT, nv).normalize();
-    placeSun();
-    sun.intensity = THREE.MathUtils.lerp(5.2, 0.35, nv);
-    sun.color.setRGB(...lerp3([1, 0.6, 0.33], [0.5, 0.6, 1], nv));
-    hemi.intensity = THREE.MathUtils.lerp(0.35, 0.1, nv);
-    scene.environment = nv > 0.5 ? envNight : env;
-    scene.environmentIntensity = THREE.MathUtils.lerp(0.7, 0.45, nv);
-    renderer.toneMappingExposure = THREE.MathUtils.lerp(1.0, 1.15, nv);
-    fog.color.lerpColors(fogDay, fogNight, nv);
-    fogUniforms.fogSunColor.value.lerpColors(fogSunDay, fogSunNight, nv);
-    su.uNight.value = nv;
-    su.uTime.value = now / 1000;
-    su.uFog.value.copy(fog.color);
-    su.uFogSun.value.copy(fogUniforms.fogSunColor.value);
+    const lerp = THREE.MathUtils.lerp;
+    if (!look) {
+      sunDir.lerpVectors(SUN_DAY, SUN_NIGHT, nv).normalize();
+      placeSun();
+      sun.intensity = lerp(5.2, 0.35, nv);
+      sun.color.setRGB(...lerp3([1, 0.6, 0.33], [0.5, 0.6, 1], nv));
+      hemi.intensity = lerp(0.35, 0.1, nv);
+      scene.environment = nv > 0.5 ? envNight : env;
+      scene.environmentIntensity = lerp(0.7, 0.45, nv);
+      renderer.toneMappingExposure = lerp(1.0, 1.15, nv);
+      fog.color.lerpColors(fogDay, fogNight, nv);
+      fogUniforms.fogSunColor.value.lerpColors(fogSunDay, fogSunNight, nv);
+      fogUniforms.fogCloud.value = 0;
+      su.uNight.value = nv;
+      su.uTime.value = now / 1000;
+      su.uFog.value.copy(fog.color);
+      su.uFogSun.value.copy(fogUniforms.fogSunColor.value);
+      bloom.strength = lerp(0.5, 0.4, nv);
+      lamps.setLevel(0.3 + 0.4 * nv);
+    } else {
+      // トゥーン調：そのスタイルの昼と夜の色の間を動かす
+      sunDir.lerpVectors(look.sunDay, look.sunNight, nv).normalize();
+      placeSun();
+      sun.intensity = lerp(look.sunI[0], look.sunI[1], nv);
+      sun.color.set(look.sun[0]).lerp(tmpC.set(look.sun[1]), nv);
+      hemi.intensity = lerp(look.hemiI[0], look.hemiI[1], nv);
+      hemi.color.set(look.hemiSky[0]).lerp(tmpC.set(look.hemiSky[1]), nv);
+      hemi.groundColor.set(look.hemiGround[0]).lerp(tmpC.set(look.hemiGround[1]), nv);
+      renderer.toneMappingExposure = 1;
+      fog.color.set(look.fog[0]).lerp(tmpC.set(look.fog[1]), nv);
+      fogUniforms.fogSunColor.value.copy(fog.color);
+      fogUniforms.fogCloud.value = (look.mistCloud ?? 0) * (1 - nv);
+      // 周りの地面は陰影がないので、夜は色そのものを暗くし、夜の霧の紺に寄せる（明るい地面が残って浮かないように）
+      tOuterBasic.color.set(look.outside).multiplyScalar(lerp(1, 0.25, nv)).lerp(tmpC.set(look.fog[1]), nv * 0.7);
+      applySkyLook(toonSky, look, nv);
+      toonSky.uniforms.uSun.value.copy(sunDir);
+      toonSky.uniforms.uTime.value = now / 1000;
+      toonSky.uniforms.uFog.value.copy(fog.color);
+      bloom.strength = lerp(look.bloom[0], look.bloom[1], nv);
+      bloom.enabled = bloom.strength > 0.01;
+      lamps.setLevel(lerp(look.lampLevel[0], look.lampLevel[1], nv));
+      toonU.uToonNight.value = nv;
+      toonU.uToonTime.value = now / 1000;
+      toonGrade.uniforms.uNight.value = nv;
+      edgeMat.opacity = THREE.MathUtils.clamp((now - introEnd) / 700, 0, 1);
+    }
     fogUniforms.fogTime.value = now / 1000;
     sky.position.copy(camera.position);
-    bloom.strength = THREE.MathUtils.lerp(0.5, 0.4, nv);
-    lamps.setLevel(0.3 + 0.4 * nv);
     traffic.update(dt);
     waterNormals.offset.set((now / 90000) % 1, (now / 140000) % 1);
 
     // 押せる建物：選んだもの・指したものをほんのり光らせる
     for (const [, mesh] of pickMeshes) {
-      const mat = mesh.material as THREE.MeshStandardMaterial;
       const on = mesh === selected;
-      const goal = on ? 0.1 + Math.sin(now / 280) * 0.05 : mesh === hovered ? 0.1 : 0;
-      mat.emissiveIntensity += (goal - mat.emissiveIntensity) * Math.min(1, dt * 8);
+      const goal = (on ? 0.1 + Math.sin(now / 280) * 0.05 : mesh === hovered ? 0.1 : 0) * (look ? look.pickBoost : 1);
+      for (const mat of mesh.userData.hl as THREE.MeshStandardMaterial[]) mat.emissiveIntensity += (goal - mat.emissiveIntensity) * Math.min(1, dt * 8);
     }
     if (selected) {
       box.setFromObject(selected);
@@ -707,9 +891,10 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
     grade.uniforms.uTime.value = now / 1000;
     // 影の描き直し：光が変わっているとき、建物が伸びているとき、木の作り分けが変わったときだけ
     const treesMoved = trees.update(camera.position);
-    if (treesMoved || Math.abs(nv - shadowNv) > 0.005 || (intro && now < 4500)) {
+    if (treesMoved || shadowDirty || Math.abs(nv - shadowNv) > 0.005 || (intro && now < 4500)) {
       renderer.shadowMap.needsUpdate = true;
       shadowNv = nv;
+      shadowDirty = false;
     }
     composer.render(dt);
     if (renderer.domElement.style.opacity === "0") renderer.domElement.style.opacity = "1";
@@ -729,6 +914,10 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
     const lz = -y - b.position.z;
     return lx >= bb.min.x && lx <= bb.max.x && lz >= bb.min.z && lz <= bb.max.z;
   };
+
+  applyStyle(opts.style ?? "illust");
+  toonGrade.uniforms.uRes.value.copy(size);
+  toonGrade.uniforms.uDot.value = 5 * renderer.getPixelRatio();
 
   // 描き始める前に、すべての材質のシェーダーを組み立てておく（途中で画面が止まったり黒くなったりしないように）
   try {
@@ -768,6 +957,8 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
     renderer.setSize(w, h);
     composer.setSize(w, h);
     renderer.getDrawingBufferSize(size);
+    edgeMat.resolution.set(w, h);
+    toonGrade.uniforms.uRes.value.copy(size);
     // 大きさを変えると画面が空になるので、次のフレームを待たずにすぐ描き直す
     if (running) frame();
   });
@@ -832,6 +1023,10 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
     setNight(on: boolean) {
       nightTarget = on ? 1 : 0;
     },
+    // 見た目を切り替える（WebGL は作り直さない）
+    setStyle(next: MapStyle) {
+      if (next !== style) applyStyle(next);
+    },
     reset() {
       stopAuto();
       flyTo(home.pos, home.target);
@@ -848,7 +1043,14 @@ export async function createCampusScene(container: HTMLElement, opts: Options) {
         const mats = Array.isArray(mesh.material) ? mesh.material : mesh.material ? [mesh.material] : [];
         mats.forEach((mt) => mt.dispose());
       });
-      for (const t of [aerial, wide, concrete, waterNormals, env, envNight, grassTex, leafTex, grassMaskTex, roadTex]) t.dispose();
+      for (const t of [aerial, wide, concrete, waterNormals, env, envNight, grassTex, leafTex, grassMaskTex, roadTex, landTex, ...Object.values(ramps)]) t.dispose();
+      // 今は使っていない側の材質（リアル／トゥーン）も消す
+      for (const w of swaps) {
+        w.real.dispose();
+        w.toon.dispose();
+      }
+      for (const m of [skyMat, toonSky, edgeMat]) m.dispose();
+      edgeGeo.dispose();
       lamps.dispose();
       traffic.dispose();
       trees.dispose();
@@ -1023,6 +1225,7 @@ function centroid(p: number[]): [number, number] {
   return [x / (p.length / 2), y / (p.length / 2)];
 }
 
+const fract = (x: number) => x - Math.floor(x);
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const easeOutBack = (t: number) => {
   const c1 = 1.5;
