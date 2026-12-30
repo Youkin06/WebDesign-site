@@ -152,3 +152,98 @@
   mask: url(/images/logo-kv-shine-mask.png) center / 100% 100% no-repeat;
   animation: logo-kv-shine 4.5s ease-in-out 1.6s infinite;
 }
+
+/* ガチャ帯：黄色の地に、ゆっくり回る集中線と水玉 */
+.gacha-band {
+  background: radial-gradient(circle at 25% 50%, #fff3b0 0%, #ffd52e 55%, #ffc21a 100%);
+}
+.gacha-rays {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 260vmax;
+  height: 260vmax;
+  margin: -130vmax 0 0 -130vmax;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 255, 255, 0.38) 0deg 7deg, transparent 7deg 18deg);
+  animation: gacha-spin 60s linear infinite;
+}
+@media (min-width: 768px) {
+  .gacha-rays { left: 18%; }
+}
+.gacha-dots {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(rgba(26, 26, 26, 0.12) 1.6px, transparent 1.8px) 0 0 / 18px 18px;
+  mask-image: linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent);
+}
+@keyframes gacha-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ふわふわ浮かぶカプセルとコイン */
+.gacha-float {
+  position: absolute;
+  animation: gacha-float 4s ease-in-out infinite;
+}
+.gacha-cap {
+  width: 38px;
+  height: 38px;
+  border: 3px solid #1a1a1a;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #fff 0 47%, #1a1a1a 47% 53%, var(--c) 53%);
+  box-shadow: 3px 4px 0 #1a1a1a;
+}
+.gacha-coin {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 3px solid #1a1a1a;
+  border-radius: 9999px;
+  background: #ffe066;
+  font-weight: 900;
+  font-size: 15px;
+  box-shadow: inset -3px -3px 0 #e0a800, 3px 4px 0 #1a1a1a;
+}
+@keyframes gacha-float {
+  0%, 100% { transform: translateY(0) rotate(-10deg); }
+  50% { transform: translateY(-12px) rotate(12deg); }
+}
+
+/* 「ガチャを回す」：ときどき弾み、光が横切る */
+.gacha-cta {
+  animation: gacha-cta-bounce 2.4s ease-in-out infinite;
+}
+.gacha-cta:hover {
+  animation: none;
+  background: #ef3b2c;
+  transform: translateY(-3px) scale(1.04);
+}
+.gacha-cta-shine {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.55) 45%, transparent 60%) no-repeat;
+  background-size: 250% 100%;
+  animation: logo-shine-cta 3s ease-in-out infinite;
+}
+@keyframes logo-shine-cta {
+  0%, 60% { background-position: 160% 0; }
+  100% { background-position: -60% 0; }
+}
+@keyframes gacha-cta-bounce {
+  0%, 70%, 100% { transform: translateY(0) scale(1); }
+  78% { transform: translateY(-6px) scale(1.05); }
+  86% { transform: translateY(0) scale(0.98); }
+  93% { transform: translateY(-2px) scale(1.01); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gacha-rays,
+  .gacha-float,
+  .gacha-cta,
+  .gacha-cta-shine {
+    animation: none;
+  }
+}

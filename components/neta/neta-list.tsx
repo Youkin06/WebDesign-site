@@ -3,9 +3,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { LikeCount } from "@/components/like";
-import { allNeta, categories, netaHref, noLabel, thumbMd, type CategoryKey, type Neta } from "@/lib/neta";
+import { allNeta, categories, netaHref, thumbMd, type CategoryKey, type Neta } from "@/lib/neta";
 
 const keys = Object.keys(categories) as CategoryKey[];
 
@@ -26,27 +26,61 @@ export function NetaListFromParams() {
 export function NetaList({ q = "", initial = null }: { q?: string; initial?: string | null }) {
   const [cat, setCat] = useState<CategoryKey | "all">(initial && initial in categories ? (initial as CategoryKey) : "all");
 
+  const navRef = useRef<HTMLElement>(null);
+  const firstRef = useRef(true);
+
+  // スマホで目次を横に流しているとき、選んでいるボタンが見える位置まで目次だけを送る
+  useEffect(() => {
+    const nav = navRef.current;
+    const btn = nav?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    const first = firstRef.current;
+    firstRef.current = false;
+    if (!nav || !btn || nav.scrollWidth <= nav.clientWidth) return;
+    nav.scrollTo({ left: btn.offsetLeft - (nav.clientWidth - btn.offsetWidth) / 2, behavior: first ? "auto" : "smooth" });
+  }, [cat]);
+
   const list = useMemo(() => allNeta.filter((n) => (cat === "all" || n.category === cat) && matches(n, q)), [cat, q]);
 
   return (
     <div className="mx-auto max-w-[1152px] px-4 pb-16">
-      <div className="flex flex-wrap justify-center gap-2.5">
-        {(["all", ...keys] as const).map((k) => {
-          const active = cat === k;
-          const count = k === "all" ? allNeta.length : allNeta.filter((n) => n.category === k).length;
-          return (
-            <button
-              key={k}
-              type="button"
-              onClick={() => setCat(k)}
-              className={`press flex min-h-11 items-center gap-2 border-2 border-ink px-4 text-[13px] font-black ${active ? "bg-ink text-white" : "bg-white"}`}
-            >
-              {k !== "all" && <span className="size-2.5 border border-ink" style={{ background: categories[k].color }} />}
-              {k === "all" ? "すべて" : categories[k].short} {count}
-            </button>
-          );
-        })}
-      </div>
+      {/* カテゴリの目次：ステッカー風のボタン。スマホでは目次だけ横に流す */}
+      <nav ref={navRef} aria-label="カテゴリで絞り込む" className="relative -mx-4 overflow-x-auto [scrollbar-width:none] md:mx-0 md:overflow-visible [&::-webkit-scrollbar]:hidden">
+        <ul className="flex w-max gap-3 px-4 pt-2 pb-4 md:mx-auto md:w-auto md:max-w-[680px] md:flex-wrap md:justify-center md:gap-2 md:px-0">
+          {(["all", ...keys] as const).map((k, i) => {
+            const active = cat === k;
+            const color = k === "all" ? "var(--color-red)" : categories[k].color;
+            const count = k === "all" ? allNeta.length : allNeta.filter((n) => n.category === k).length;
+            const tilt = i % 2 === 0 ? "-rotate-2" : "rotate-2";
+            return (
+              <li key={k} className="shrink-0">
+                <button
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setCat(k)}
+                  style={active ? { background: color } : undefined}
+                  className={`press flex min-h-12 items-stretch overflow-hidden rounded-full border-[3px] border-ink font-rock text-[15px] md:text-base ${
+                    active ? `${tilt} shadow-hard-sm` : "bg-white shadow-[0_3px_0_0_var(--color-ink)] hover:shadow-hard-sm"
+                  }`}
+                >
+                  <span
+                    className={`flex items-center gap-2 py-1 pr-3 pl-4 whitespace-nowrap lg:pr-2 lg:pl-3 ${active ? "text-white [-webkit-text-stroke:3px_var(--color-ink)] [paint-order:stroke_fill]" : ""}`}
+                  >
+                    <span aria-hidden className={`size-3 shrink-0 rounded-full border-2 border-ink ${active ? "bg-white" : ""}`} style={active ? undefined : { background: color }} />
+                    {k === "all" ? "すべて" : categories[k].short}
+                  </span>
+                  <span
+                    className={`flex min-w-10 items-center justify-center border-l-[3px] border-ink px-2 font-dela text-base md:text-[17px] ${active ? "bg-white" : ""}`}
+                    style={active ? undefined : { background: `color-mix(in srgb, ${color} 22%, white)` }}
+                  >
+                    {count}
+                    <span className="sr-only">本</span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
       {q && (
         <p className="mt-6 text-center font-black">
           「{q}」の検索結果：{list.length}本
@@ -57,28 +91,16 @@ export function NetaList({ q = "", initial = null }: { q?: string; initial?: str
       )}
       <ul key={cat + q} className="mt-10 grid gap-x-6 gap-y-10 md:grid-cols-3">
         {list.map((n, i) => {
-          const c = categories[n.category];
           return (
             <li key={n.slug} className="animate-fade-up" style={{ animationDelay: `${Math.min(i, 12) * 50}ms` }}>
               <Link href={netaHref(n.slug)} className="group block">
-                <div className="overflow-hidden rounded-md">
+                <div className="overflow-hidden">
                   <Image src={thumbMd(n.slug)} alt="" width={760} height={428} className="aspect-[357/200] w-full object-cover transition-transform duration-500 group-hover:scale-105" />
                 </div>
-                <div className="mt-3 flex gap-2.5">
-                  <span className="grid size-8 shrink-0 place-items-center rounded-full text-xs font-black text-white" style={{ background: c.color }}>
-                    {c.short[0]}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-[15px] leading-snug font-black group-hover:text-red">{n.title}</p>
-                    <p className="mt-1 text-xs font-bold text-subtle">{noLabel(n.no)}</p>
-                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                      {n.tags.map((t) => (
-                        <span key={t.label} className="rounded-full border-[1.5px] bg-white px-2 py-px text-[11px] font-black" style={{ borderColor: t.color, color: t.color }}>
-                          #{t.label}
-                        </span>
-                      ))}
-                      <LikeCount slug={n.slug} />
-                    </div>
+                <div className="mt-3">
+                  <p className="text-[15px] leading-snug font-black group-hover:text-red">{n.title}</p>
+                  <div className="mt-1.5">
+                    <LikeCount slug={n.slug} />
                   </div>
                 </div>
               </Link>

@@ -9,7 +9,7 @@ export function ArticleBody({ blocks }: { blocks: Block[] }) {
         switch (b.type) {
           case "p":
             return (
-              <p key={i} className="whitespace-pre-line">
+              <p key={i} className="wrap-anywhere whitespace-pre-line">
                 {b.text}
               </p>
             );
@@ -40,7 +40,7 @@ export function ArticleBody({ blocks }: { blocks: Block[] }) {
             );
           case "formula":
             return (
-              <p key={i} className="self-start bg-ink px-3.5 py-1.5 text-[15px] font-black whitespace-pre-line text-yellow">
+              <p key={i} className="text-center text-base font-black whitespace-pre-line md:text-lg">
                 {b.text}
               </p>
             );
@@ -52,13 +52,27 @@ export function ArticleBody({ blocks }: { blocks: Block[] }) {
             );
           case "value":
             return (
-              <div key={i} className="border-[3px] border-ink bg-note px-4 py-3 shadow-hard-sm">
-                <p className="text-xs font-bold text-muted">{b.label}</p>
-                <p className="text-[22px] font-black">{b.value}</p>
+              <div key={i} className="my-2 text-center text-red">
+                <p className="text-base font-black md:text-lg">{b.label}</p>
+                <p className="text-[36px] leading-tight font-black md:text-[48px]">{b.value}</p>
               </div>
             );
+          case "rating": {
+            // 「初心者」「中級者」の星は出さない。年間バリューと回収率だけを、大きく中央に
+            const rows = b.rows.filter((r) => !/^(初心者|中級者)/.test(r.label));
+            if (!rows.length) return null;
+            return (
+              <dl key={i} className="my-2 flex flex-wrap justify-center gap-x-10 gap-y-3 text-center">
+                {rows.map((r) => (
+                  <div key={r.label}>
+                    <dt className="text-sm font-bold md:text-base">{r.label}</dt>
+                    <dd className="text-[26px] leading-tight font-black md:text-[32px]">{r.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            );
+          }
           case "points":
-          case "rating":
             return (
               <dl key={i} className="grid grid-cols-[130px_1fr] gap-x-2 gap-y-1.5 border-[3px] border-ink bg-note px-4 py-3.5 shadow-hard-sm">
                 {b.rows.map((r) => (
@@ -112,6 +126,37 @@ export function ArticleBody({ blocks }: { blocks: Block[] }) {
                 <Image src={b.src} alt={b.caption || "記事の写真"} width={b.w} height={b.h} className="w-full" />
                 {b.caption && <figcaption className="border-t border-ink px-2.5 py-1.5 text-[12.5px] font-bold text-muted">{b.caption}</figcaption>}
               </figure>
+            );
+          case "gear":
+            return (
+              <ul key={i} className="grid gap-4 md:grid-cols-2">
+                {b.items.map((g) => (
+                  <li key={g.name} className="flex border-[3px] border-ink bg-white shadow-hard-sm md:flex-col">
+                    <div className={`relative w-[40%] shrink-0 overflow-hidden md:aspect-[8/5] md:w-full ${g.dark ? "bg-[#0a0a0a]" : ""}`}>
+                      <Image src={g.src} alt={g.name} width={g.w} height={g.h} className="absolute inset-0 h-full w-full object-contain" style={{ scale: g.zoom }} />
+                    </div>
+                    <div className="flex min-w-0 flex-1 flex-col gap-1 border-l border-ink px-3 py-2.5 md:border-t md:border-l-0">
+                      <p className="text-[12px] font-bold text-muted">{g.kind}</p>
+                      <p className="text-[16px] leading-snug font-black">{g.name}</p>
+                      <p className="text-[13px] leading-[1.65]">{g.text}</p>
+                      <dl className="mt-auto grid grid-cols-[auto_1fr] gap-x-2 border-t border-line pt-1.5 text-[13px] leading-snug">
+                        <dt className="font-bold text-muted">定価</dt>
+                        <dd className="font-black">{g.listPrice}</dd>
+                        {g.price && (
+                          <>
+                            <dt className="font-bold text-muted">販売価格</dt>
+                            <dd className="font-black">
+                              {g.price}
+                              <span className="block text-[11.5px] font-bold text-muted">{g.shop}</span>
+                            </dd>
+                          </>
+                        )}
+                      </dl>
+                      <p className="text-[11px] font-bold text-muted">写真：{g.credit}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
             );
           case "hr":
             return <hr key={i} className="my-2 h-[3px] border-0 bg-line" />;

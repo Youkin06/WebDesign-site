@@ -35,10 +35,6 @@ export function CampusMap({ svg }: { svg: string }) {
           })}
         </div>
 
-
-        <p className="text-xs font-bold text-muted">
-          赤い旗か、旗の立った建物を押すと、その場所のネタが出ます。地図で押せない場所のネタは上のボタンから見られます。
-        </p>
       </div>
 
       <section aria-live="polite" className="flex-1 border-[3px] border-ink bg-white p-[18px] md:w-[426px] md:flex-none">

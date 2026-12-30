@@ -1,20 +1,20 @@
 import Image from "next/image";
 import Link from "next/link";
 import { LikeCount } from "@/components/like";
-import { categories, netaHref, noLabel, thumbMd, type Neta } from "@/lib/neta";
+import { categories, netaHref, thumbMd, type Neta } from "@/lib/neta";
 
 type Props = {
   neta: Neta;
   size?: "md" | "lg";
 };
 
-// サムネ・カテゴリ・番号・タイトル・編集部・いいね のカード
+// サムネ・カテゴリ・タイトル・いいね のカード
 export function NetaCard({ neta, size = "md" }: Props) {
   const cat = categories[neta.category];
   const lg = size === "lg";
   return (
     <Link href={netaHref(neta.slug)} className="group block">
-      <div className="overflow-hidden rounded-[4px] bg-white">
+      <div className="overflow-hidden bg-white">
         <Image
           src={thumbMd(neta.slug)}
           alt={neta.title}
@@ -28,7 +28,6 @@ export function NetaCard({ neta, size = "md" }: Props) {
           {cat.short}
         </span>
         <span className="flex items-center gap-2">
-          <span className="text-[11px] font-black text-subtle md:text-[13px]">{noLabel(neta.no)}</span>
           <LikeCount slug={neta.slug} />
         </span>
       </div>
