@@ -136,7 +136,14 @@ export function ArticleBody({ blocks }: { blocks: Block[] }) {
                       <Image src={g.src} alt={g.name} width={g.w} height={g.h} className="absolute inset-0 h-full w-full object-contain" style={{ scale: g.zoom }} />
                     </div>
                     <div className="flex min-w-0 flex-1 flex-col gap-1 border-l border-ink px-3 py-2.5 md:border-t md:border-l-0">
-                      <p className="text-[12px] font-bold text-muted">{g.kind}</p>
+                      {/* 狭い画面では「・」のところで改行する */}
+                      <p className="text-[12px] font-bold text-muted">
+                        {g.kind.split(/(?<=・)/).map((part) => (
+                          <span key={part} className="inline-block">
+                            {part}
+                          </span>
+                        ))}
+                      </p>
                       <p className="text-[16px] leading-snug font-black">{g.name}</p>
                       <p className="text-[13px] leading-[1.65]">{g.text}</p>
                       <dl className="mt-auto grid grid-cols-[auto_1fr] gap-x-2 border-t border-line pt-1.5 text-[13px] leading-snug">
